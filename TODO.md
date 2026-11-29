@@ -44,9 +44,9 @@
   - When `includeChildren === true`: traverse graph `toScope IN $toScopeId.{..+collect+inclusive}->parentOf->scope`.
   - Hydrate with `FETCH fromScope, toScope, author, workspace`.
   - Maps to hydrated DTOs with bare IDs.
-- [ ] **`updatePromotionStatus(db, id, status, reviewDetails)`**:
-  - Update `status`, `reviewedBy`, `reviewedAt`, and optional `rejectionReason`.
-  - Return updated hydrated `PromotionRequestDto`.
+- [x] **`updatePromotionStatus(db, id, status, reviewDetails)`**:
+  - Implemented using atomic subquery expression: `SELECT * FROM ONLY ( UPDATE ONLY $requestId SET status = $status, reviewedBy = $reviewedBy, rejectionReason = $reason, reviewedAt = time::now() RETURN AFTER ) FETCH fromScope, toScope, author, workspace`.
+  - Single-roundtrip mutation + hydration returning `PromotionRequestDto`.
 - [ ] **`createDerivedFromEdge(db, childRequestId, parentRequestId)`**:
   - Insert graph relation: `RELATE $child->derivedFrom->$parent SET createdAt = time::now()`.
 

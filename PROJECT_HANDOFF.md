@@ -1,58 +1,163 @@
-# SurrealMind: Session Handoff & Architecture Context
+# SurrealMind: Complete Session Handoff & Architecture Context
 
-**Date:** 2026-11-28  
-**Active Branch:** `feat/core-domain-promotion` (after merging `main` from `feat/infra-edge-api`)  
-**Current Phase:** Phase 1 & 2 Completed ✅ | Edge API & CI/CD Deployed ✅ | Active: Phase 3 (finishing `updatePromotionStatus` & `createDerivedFromEdge`)  
-**Live Edge API:** `https://surrealmind-api.yashdahapute7.workers.dev`
-
----
-
-## 1. Executive Summary & Product Vision
-**SurrealMind** is an enterprise multi-agent memory hub and context governance system built on **SurrealDB v2** and **SurrealDB Agent Memory** (`@surrealdb/memory`). It operates like a "pull request and review" system for organizational AI memory:
-* **Pilot Wedge (Engineering ↔ Product):** Focuses first on one acute cross-functional handoff—capturing architectural decisions, exceptions, and spec tradeoffs automatically from coding agents/workflows without forcing manual wiki maintenance.
-* **Preserving the *"Why"*:** Every `promotionRequest` retains `originalDraft` (raw rationale) alongside `reviewedFact` (distilled rule) and tracks lineage via `derivedFrom`.
-* **Governed Promotion:** Authorized leads review pending requests in a TanStack Start web dashboard and approve/reject them, triggering cross-scope memory transitions via `@surrealdb/memory` with immutable provenance labels.
-* Architectural blueprint: [ARCHITECTURE.md](file:///projects/surrealmind/ARCHITECTURE.md).
+**Date:** 2026-11-29  
+**Active Branch:** `feat/core-domain-promotion` (commit `ca2723d`)  
+**Repository:** `https://github.com/notyash/surrealmind`  
+**Live Edge API:** `https://surrealmind-api.yashdahapute7.workers.dev`  
+**Current Progress:** Phase 1 & 2 Completed ✅ | Edge API & CI/CD Deployed ✅ | Phase 3 (4 of 5 done: next is `createDerivedFromEdge`) ⏳  
 
 ---
 
-## 2. Core Architectural Decisions (Locked In)
+## 1. Instructions for Incoming Antigravity Agent (Read First!)
 
-1. **"Protected Branch" Model for Scopes:** Shared scopes (`company/product`, `company/engineering`, `company`) disable direct writes; agents/humans draft in private leaf scopes.
-2. **First-Class Graph Scopes:** `scope` table (`name`, `path`, `workspace`) linked via `scope -> parentOf -> scope` edges. `getPendingPromotionRequests` uses recursive graph traversal (`$toScopeId.{..+collect+inclusive}->parentOf->scope`).
-3. **Multi-Tenancy & Zero-Trust RLS:** `workspace <- memberOf <- user` with graph-traversed permissions (`workspace IN $auth->memberOf.out`).
-4. **Autonomous Bots vs Humans:** Dedicated `agent` table; polymorphic `author: record<user | agent>`.
-5. **Lineage DAG:** `promotionRequest -> derivedFrom -> promotionRequest` with `createdAt READONLY`.
-6. **Edge API + Idempotency:** `apps/api` (Hono on Cloudflare Workers) connects statelessly per-request over HTTPS to Surreal Cloud, with `x-idempotency-key` deduplication so agent retries never create duplicate promotion requests.
-7. **IaC & CI/CD:** `infra/main.tf` (Terraform) + `.github/workflows/deploy.yml` (typecheck gate on PRs, atomic Wrangler deploy + `/health` polling on `main`).
-
----
-
-## 3. Current Code & File Status
-
-### ✅ Completed:
-* **Schema & Migrations (`packages/core/src/db/` & `scripts/`):** All 9 `.surql` files (including `idempotencyKey` index) + `npm run db:migrate` & `npm run db:reset`.
-* **Models & DTOs (`packages/core/src/models/`, `dto/`):** Strictly typed records, `HydratedPromotionRequestRecord`, bare ID DTOs, and `toPromotionRequestDto()`.
-* **Repo Primitives (`packages/core/src/repos/promotionRequest.ts`):** `createPromotionRequest`, `fetchPromotionRequest`, and `getPendingPromotionRequests` implemented (`2846328`). *(Note: `createPromotionRequest` uses `CREATE ONLY ... RETURN AFTER`; add `SELECT ... FETCH` if hydrated return is needed).*
-* **Edge API & Infra (`apps/api/`, `infra/main.tf`, `.github/workflows/deploy.yml`):** Live on Cloudflare Workers, merged to `main` via PR #2 (`e09e6ac`).
-
----
-
-## 4. Coaching & Interaction Rules (`AGENT_RULES.md`)
-
-1. **Plan first, from the user:** Ask the user to draft function signatures and architectures before critiquing.
-2. **Predict before explaining:** Ask for best guess on "why" or "how" first.
-3. **Hints before answers:** Never jump to finished code or queries unprompted.
-4. **Rule 8:** Never include semicolons (`;`) in JavaScript/TypeScript snippets.
-5. **Rule 9:** Never write SQL/SurrealQL queries, service logic, or finished code unprompted.
-6. **Hands off frontend:** Do NOT touch `apps/web` until `packages/core` is 100% completed and tested.
+When resuming this project on a new machine / session:
+1. **Pull the latest branch:**
+   ```bash
+   git checkout feat/core-domain-promotion
+   git pull origin feat/core-domain-promotion
+   ```
+2. **Verify environment health:**
+   ```bash
+   npx tsc --noEmit
+   ```
+   *(Should exit with 0 errors across the entire monorepo).*
+3. **Strictly adhere to [AGENT_RULES.md](file:///projects/surrealmind/AGENT_RULES.md):**
+   * **Plan first, from the user:** Ask the user to draft function signatures, queries, and logic before critiquing. Never proactively hand full code or finished queries unprompted (Rule 9).
+   * **Predict before explaining:** When the user asks "why" or "how", first ask for their prediction in 1–2 sentences (Rule 2).
+   * **Hints before answers:** Provide small hints first; escalate only if stuck (Rule 3).
+   * **Code style:** **NEVER include semicolons (`;`)** in JavaScript/TypeScript code snippets (Rule 8).
+   * **Strict sequencing:** Do **NOT** touch `apps/web` until `packages/core` is 100% completed and tested against Surreal Cloud.
+   * **User runs bash commands:** The user runs terminal commands in their WSL Ubuntu environment; do not execute background mutations without explicit alignment.
+4. **Immediate Task:** Implement the final repository primitive: `createDerivedFromEdge(db, childRequestId, parentRequestId)` in `packages/core/src/repos/promotionRequest.ts`.
 
 ---
 
-## 5. Immediate Next Steps: Finish Phase 3 & Phase 4
+## 2. Executive Summary & Product Strategy
 
-In `packages/core/src/repos/promotionRequest.ts`:
-1. **`updatePromotionStatus(db, id, status, reviewDetails)`**: Update `status`, `reviewedBy`, `reviewedAt`, optional `rejectionReason`, and return hydrated `PromotionRequestDto`.
-2. **`createDerivedFromEdge(db, childRequestId, parentRequestId)`**: Execute `RELATE $child->derivedFrom->$parent SET createdAt = time::now()`.
+**SurrealMind** is an enterprise multi-agent memory hub and context governance system built on **SurrealDB v2** and **SurrealDB Agent Memory** (`@surrealdb/memory`). It functions as an automated "pull request and review" system for organizational AI memory:
 
-Then **Phase 4 (`packages/core/src/services/`)**: `approvePromotionRequest` & `rejectPromotionRequest`, followed by **Phase 5** end-to-end verification on Surreal Cloud, **Phase 6** (`apps/web` Engineering ↔ Product pilot UI), and **Phase 7** (`@surrealmind/mcp` automatic capture).
+* **The Pilot Wedge (Engineering ↔ Product):** Instead of trying to boil the ocean of company knowledge, SurrealMind targets the most acute, fragmented handoff in software companies: the **Engineering ↔ Product alignment loop**.
+  * Coding agents (Claude Code, Cursor, Codex, Gemini CLI) frequently make architectural decisions, discover edge cases, and hit trade-offs.
+  * Today, this critical context gets buried in PR descriptions, Jira tickets, and ephemeral agent chats, while Notion/Confluence docs rot.
+  * SurrealMind captures these decisions automatically as pending memory promotion proposals.
+* **Preserving the *"Why"*:** Every promotion request preserves:
+  1. `originalDraft`: The raw, unfiltered context (the *why*, the trade-offs, the technical problem).
+  2. `reviewedFact`: The concise, distilled rule promoted into organizational memory.
+  3. `derivedFrom`: Multi-hop graph lineage linking new facts back to their parent decisions.
+* **Governed Promotion:** Product managers and tech leads review pending proposals via a clean UI dashboard or API, approving or rejecting with immutable audit trails.
+
+---
+
+## 3. Architecture & Infrastructure Overview
+
+### A. Database Layer (SurrealDB v2 on Surreal Cloud `quick-mountain`)
+* **Multi-Tenancy & Zero-Trust RLS:** Root `workspace` isolates all company data. Access is validated via graph relationships:
+  `WHERE workspace IN $auth->memberOf.out`.
+* **First-Class Graph Scopes:** `scope` records (`name`, `path`, `workspace`) organized into hierarchical trees via `scope -> parentOf -> scope` relation edges.
+* **"Protected Branch" Model:** Shared scopes (`company/product`, `company/engineering`, `company`) reject unauthenticated/direct writes. Agents and humans write proposals in private leaf scopes.
+* **Autonomous Agents vs Users:** Polymorphic `author: record<user | agent>` with dedicated `agent` table (`owner: record<user>`, `scope: record<scope>`, `model`).
+* **Lineage DAG:** `promotionRequest -> derivedFrom -> promotionRequest` with `createdAt READONLY` timestamps.
+* **Composite Indexes:**
+  * `promotion_scope_status_idx` on `[workspace, toScope, status]` for instant pending queue lookups.
+  * `promotion_idempotency_idx` on `[workspace, idempotencyKey]` for deduplication.
+
+### B. Edge API (`apps/api`)
+* **Framework:** Hono running on Cloudflare Workers (`https://surrealmind-api.yashdahapute7.workers.dev`).
+* **Architecture:** Stateless HTTPS per request over SurrealDB v2 HTTP engine (avoiding persistent WebSocket disconnection issues in V8 isolates).
+* **Endpoints:**
+  * `GET /health`: Live DB ping via `RETURN time::now()`.
+  * `GET /promotions/pending`: Fetches pending queue for a scope.
+  * `POST /promotions`: Ingests promotion requests with `x-idempotency-key` deduplication gate.
+
+### C. Infrastructure as Code & CI/CD
+* **Terraform (`infra/main.tf`):** Cloudflare Worker script and route managed as code.
+* **GitHub Actions (`.github/workflows/deploy.yml`):**
+  * Quality Gate: Runs on all branches/PRs (`npx tsc --noEmit -p packages/core/tsconfig.json` & `apps/api/tsconfig.json`).
+  * CD Deployment: Runs exclusively on push to `main`, deploying via Wrangler and polling the live `/health` endpoint with automated retries.
+
+---
+
+## 4. Current Codebase Status
+
+| File / Component | Status | Details |
+| :--- | :--- | :--- |
+| `packages/core/src/db/*.surql` | ✅ Completed | 9 schema files: `access`, `user`, `workspace`, `scope`, `agent`, `promotionRequest`, `memberOf`, `parentOf`, `derivedFrom`. |
+| `packages/core/scripts/` | ✅ Completed | `migrate.ts`, `reset.ts`, and `seed_test.ts` for clean automated migrations. |
+| `packages/core/src/models/` | ✅ Completed | `promotionRequest.ts`, `scope.ts`, `agent.ts`, `workspace.ts`, `user.ts`. Strict RecordId types. |
+| `packages/core/src/dto/` | ✅ Completed | Hydrated DTOs with bare string IDs and `toPromotionRequestDto()` mapper. |
+| `packages/core/src/repos/_tables.ts` | ✅ Completed | Strongly typed table references for SurrealQL queries. |
+| `packages/core/src/repos/promotionRequest.ts` | ⏳ 80% Done | `createPromotionRequest` ✅, `fetchPromotionRequest` ✅, `getPendingPromotionRequests` ✅, `updatePromotionStatus` ✅, **`createDerivedFromEdge` (PENDING)**. |
+| `packages/core/tsconfig.json` & root `tsconfig.json` | ✅ Completed | Monorepo typecheck cleaned up; `"noEmit": true`, `"declaration": false`, `"exclude": ["node_modules", "apps/web", "dist"]`. Exits with 0 errors. |
+| `apps/api/` | ✅ Completed | Live on Cloudflare Workers (`feat/infra-edge-api` merged to `main` via PR #2 `e09e6ac`). |
+| `apps/web/` | ⏸️ Parked | TanStack Start starter. Strictly parked until `packages/core` is 100% complete and tested. |
+
+---
+
+## 5. Implementation Roadmap: What to do Next
+
+```
+Phase 3: Repository Primitives (Finishing createDerivedFromEdge)
+   │
+   ▼
+Phase 4: Service Orchestration (packages/core/src/services/)
+   ├── services/approve.ts: approvePromotionRequest(...)
+   └── services/reject.ts: rejectPromotionRequest(...)
+   │
+   ▼
+Phase 5: Verification & Integration Testing
+   └── tests/test_promotion_flow.ts: End-to-end promotion lifecycle on Surreal Cloud
+   │
+   ▼
+Phase 6: Pilot Web UI (apps/web - TanStack Start)
+   └── Scope/Memory Explorer + Promotion Queue Dashboard (Engineering ↔ Product focus)
+   │
+   ▼
+Phase 7: MCP Capture Wedge (@surrealmind/mcp)
+   └── Minimal stdio MCP tool for coding agents to submit memory proposals directly
+```
+
+### Detailed Spec for Immediate Steps:
+
+#### Step 1: `createDerivedFromEdge(db, childRequestId, parentRequestId)`
+* **Location:** `packages/core/src/repos/promotionRequest.ts`
+* **Schema:** `DEFINE TABLE OVERWRITE derivedFrom TYPE RELATION IN promotionRequest OUT promotionRequest SCHEMAFULL`
+* **Query Pattern:**
+  ```surrealql
+  RELATE ONLY $child->derivedFrom->$parent SET createdAt = time::now()
+  ```
+* **Parameters:** `db: Surreal`, `childRequestId: string`, `parentRequestId: string`
+* **Return:** `Promise<void>`
+
+#### Step 2: Phase 4 Service Orchestration (`packages/core/src/services/`)
+1. **`services/approve.ts` — `approvePromotionRequest(db, adminMemory, params)`**:
+   * Verify request is in `"pending"` state.
+   * Verify reviewer's `rootScope` covers target `toScope` via graph traversal hierarchy check.
+   * Execute cross-scope memory migration:
+     - `adminMemory.forget(...)` from `fromScope`.
+     - `adminMemory.remember(...)` in `toScope` with metadata tags and provenance labels.
+   * Call `updatePromotionStatus(db, id, "approved", reviewerId)`.
+   * If derived from an existing parent proposal, call `createDerivedFromEdge(db, id, parentId)`.
+2. **`services/reject.ts` — `rejectPromotionRequest(db, params)`**:
+   * Verify scope authority.
+   * Call `updatePromotionStatus(db, id, "rejected", reviewerId, rejectionReason)`.
+
+#### Step 3: Phase 5 Verification (`tests/test_promotion_flow.ts`)
+* Run migration reset (`npm run db:reset`).
+* Seed test actors (Product Manager, Backend Agent).
+* Simulate:
+  1. Agent creates promotion request from `eng_scratch` to `prod_decisions`.
+  2. Verify request appears in `getPendingPromotionRequests(db, workspaceId, prodScopeId, true)`.
+  3. Product Manager approves proposal.
+  4. Verify memory is migrated into target scope and edge `derivedFrom` is created.
+  5. Verify pending queue is now empty.
+
+---
+
+## 6. Key Commands Quick Reference
+
+* **Typecheck Monorepo:** `npx tsc --noEmit`
+* **Typecheck Core Only:** `npx tsc --noEmit -p packages/core/tsconfig.json`
+* **Run Database Migrations:** `npm run db:migrate`
+* **Reset Database (Schema + Clean Slate):** `npm run db:reset`
+* **Run Test Seed:** `npx tsx packages/core/scripts/seed_test.ts`
+* **Live Worker URL:** `https://surrealmind-api.yashdahapute7.workers.dev/health`
