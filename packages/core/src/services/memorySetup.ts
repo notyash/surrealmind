@@ -1,5 +1,14 @@
 import { AgentMemory } from "@surrealdb/memory"
+import { setGlobalDispatcher, Agent } from "undici"
 import { getMemoryConfig, requireEnv } from "../utils/config.js"
+import { withRetry } from "../utils/retry.js"
+
+const globalAgent = new Agent({
+  connect: {
+    timeout: 30_000
+  }
+})
+setGlobalDispatcher(globalAgent)
 
 export type RoleKeyEnv = "ADMIN_KEY" | string
 
@@ -36,7 +45,7 @@ export function createMemoryClient(apiKey: string): AgentMemory {
 
 export async function whoAmI(apiKey: RoleKeyEnv = "ADMIN_KEY"): Promise<WhoAmI> {
   const memory = createMemoryClient(requireEnv(apiKey))
-  const me = await memory.whoami()
+  const me = await withRetry(() => memory.whoami(), 2, 1000)
   if (!me) throw new Error(`Failed to authenticate with key: ${apiKey}`)
   console.log(`Principal: ${me.displayName} | Role: ${apiKey} connected!`)
   return {

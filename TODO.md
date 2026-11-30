@@ -63,7 +63,7 @@
 
 ## ⏳ Active MVP Sprint: Finishing the Presentable Demo
 
-### Phase 4: Service Orchestration (`packages/core/src/services/`)
+## ✅ Phase 4: Service Orchestration (`packages/core/src/services/`)
 - [x] **`approvePromotionRequest(...)`**:
   - Validates pending status.
   - Generates type-safe provenance labels (`Provenance.forApproval`).
@@ -71,15 +71,34 @@
   - Updates DB status to `"approved"` with reviewer ID and timestamp.
   - Links lineage DAG edge via `createDerivedFromEdge` if `derivedFromId` is present.
   - Returns updated `PromotionRequestDto`.
-- [ ] **`rejectPromotionRequest(...)`**:
-  - Verify scope authority.
-  - Update DB status to `"rejected"` with reason.
+- [x] **`rejectPromotionRequest(...)`**:
+  - Validates pending status.
+  - Updates DB status to `"rejected"` with reviewer ID and rejection reason.
+  - Returns updated `PromotionRequestDto`.
 
 ---
 
-### Phase 5: Verification & Integration Testing
-- [ ] Write integration test script `tests/test_promotion_flow.ts`.
-- [ ] Verify full end-to-end lifecycle on Surreal Cloud.
+## ✅ Phase 5: Verification & Integration Testing
+- [x] **`tests/testPromotionFlow.ts`**:
+  - Registered scopes in `@surrealdb/memory` (Spectron Cloud).
+  - Seeded multi-tenant topology (`workspace:surrealdb`, `user:tobie`, `user:chiru`, `user:yash`, `agent:fde_bot`, `scope:devex`, `scope:fde_yash`).
+  - Staged draft fact in `company/fde/yash`.
+  - Created proposal from `fde_bot` to `company/devex`.
+  - Verified pending queue discovery with recursive tree traversal (`includeChildren: true`).
+  - Approved request with Chiru, verified memory promotion in `company/devex`, and asserted draft retirement in `company/fde/yash`.
+  - Linked follow-up request via `derivedFrom` DAG relation.
+  - Rejected proposal and verified default reason fallback (`"A rejection reason wasn't provided."`).
+  - Verified final pending queue transitions to 0.
+
+---
+
+### 🎯 Pre-UI Hardening & MVP Gaps (Next Session Kickoff)
+- [ ] **Background Memory Consolidation Trigger**:
+  - Automatically fire `adminMemory.consolidate({ ... })` asynchronously upon successful promotion to pool recent facts and consolidate observations in target `toScope` without blocking the reviewer UI.
+- [ ] **Basic Scope Service Primitives (`packages/core/src/repos/scope.ts`)**:
+  - `createScope(db, workspaceId, name, path, parentScopeId?)`: Clean helper for UI consumption to create a scope and link `parentOf` edge.
+  - `getScopeTree(db, workspaceId)`: Returns the hierarchical tree of scopes for the UI Explorer.
+- [ ] **Idempotency Guard**: Handle duplicate `createPromotionRequest` calls gracefully when `idempotencyKey` matches an existing proposal.
 
 ---
 

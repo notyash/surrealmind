@@ -9,14 +9,16 @@ export async function createPromotionRequest(db: Surreal, request: CreatePromoti
     : new RecordId(T.user, request.authorId)
 
   const query = `
-    CREATE ONLY type::table($table) CONTENT {
-      fromScope: $fromScope,
-      toScope: $toScope,
-      originalDraft: $originalDraft,
-      reviewedFact: $reviewedFact,
-      author: $author,
-      workspace: $workspace
-    } RETURN AFTER
+    SELECT * FROM ONLY (
+      CREATE ONLY type::table($table) CONTENT {
+        fromScope: $fromScope,
+        toScope: $toScope,
+        originalDraft: $originalDraft,
+        reviewedFact: $reviewedFact,
+        author: $author,
+        workspace: $workspace
+      } RETURN AFTER
+    ) FETCH fromScope, toScope, author, workspace
   `
 
   const [promotionRequest] = await db.query<[HydratedPromotionRequestRecord | null]>(query, {
@@ -73,25 +75,22 @@ export async function getPendingPromotionRequests(db: Surreal, workspaceId: stri
 }
 
 export async function updatePromotionStatus(db: Surreal, requestId: string, status: PromotionStatus, reviewedBy: string, rejectionReason?: string) : Promise<PromotionRequestDto | null> {
-  const recordId = new RecordId(T.promotionRequest, requestId)
-  const reviewedByRecord = new RecordId(T.user, reviewedBy)
-  const reason = rejectionReason ? rejectionReason : null
   const query = `
   SELECT * FROM ONLY (
     UPDATE ONLY $requestId
     SET status = $status,
         reviewedBy = $reviewedBy,
-        rejectionReason = $reason,
-        reviewedAt = time::now()
+        reviewedAt = time::now(),
+        rejectionReason = IF $reason != NONE THEN $reason ELSE NONE END
     RETURN AFTER
   ) FETCH fromScope, toScope, author, workspace
   `
 
   const [promotionRequest] = await db.query<[HydratedPromotionRequestRecord | null]>(query, {
-    requestId: recordId,
+    requestId: new RecordId(T.promotionRequest, requestId),
     status,
-    reviewedBy: reviewedByRecord,
-    reason
+    reviewedBy: new RecordId(T.user, reviewedBy),
+    reason: rejectionReason ?? undefined
   })
 
   if (!promotionRequest) return null

@@ -65,3 +65,4 @@ Prevents agents from hallucinating or using obsolete patterns when they fail to 
 
 * **Audit Proof Export:** Generates cryptographic lineage reports for SOC2/ISO compliance proving why an AI agent made an autonomous decision.
 * **Dedicated Cloud Clusters:** Support for enterprise-managed SurrealDB clusters and SAML/SSO integration.
+* **Ephemeral In-Memory CI/CD Test Harness:** Automated GitHub Actions pipeline running integration tests against local ephemeral SurrealDB and mocked Spectron instances for external open-source contributors without exposing production cloud credentials.
