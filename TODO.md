@@ -1,5 +1,14 @@
 # SurrealMind - Backend & Schema Implementation Roadmap
 
+## 📌 Home PC Action Items
+- [ ] **Track & Update `AGENT_RULES.md` on PC:**
+  - Remove `AGENT_RULES.md` from `.gitignore`.
+  - Add Rule: **Single-Line Function Parameters** (keep parameters on a single line unless unusually long).
+  - Add Rule: **Single-Line `if` Statements** (if an `if` block has 1 line like `return` or `throw`, write it inline: `if (!x) return null`).
+  - Commit and push `AGENT_RULES.md`.
+
+---
+
 ## ✅ Phase 1: Database Schema Finalized (`packages/core/src/db/`)
 - [x] **`user.surql`**: Hardened with Argon2, private email, hidden password hash, and colleague-only discovery (`$auth->memberOf.out<-memberOf.in`).
 - [x] **`workspace.surql`**: Hardened multi-tenant root with owner and member access controls.
@@ -35,7 +44,7 @@
 
 ---
 
-## ⏳ Phase 3: Repository Primitives (`packages/core/src/repos/promotionRequest.ts`)
+## ✅ Phase 3: Repository Primitives (`packages/core/src/repos/promotionRequest.ts`)
 - [x] **`createPromotionRequest(db, request)`**: Single-roundtrip `CREATE ONLY ... RETURN AFTER FETCH fromScope, toScope, author, workspace`. Uses typed `authorId` and `authorType: "user" | "agent"` with zero `.replace()`.
 - [x] **`fetchPromotionRequest(db, id)`**: Single-roundtrip `SELECT * FROM ONLY $id FETCH fromScope, toScope, author, workspace`.
 - [x] **`getPendingPromotionRequests(db, workspaceId, toScopeId, includeChildren: boolean)`**:
@@ -47,30 +56,41 @@
 - [x] **`updatePromotionStatus(db, id, status, reviewDetails)`**:
   - Implemented using atomic subquery expression: `SELECT * FROM ONLY ( UPDATE ONLY $requestId SET status = $status, reviewedBy = $reviewedBy, rejectionReason = $reason, reviewedAt = time::now() RETURN AFTER ) FETCH fromScope, toScope, author, workspace`.
   - Single-roundtrip mutation + hydration returning `PromotionRequestDto`.
-- [ ] **`createDerivedFromEdge(db, childRequestId, parentRequestId)`**:
-  - Insert graph relation: `RELATE $child->derivedFrom->$parent SET createdAt = time::now()`.
+- [x] **`createDerivedFromEdge(db, childRequestId, parentRequestId)`**:
+  - Insert graph relation: `RELATE $child->derivedFrom->$parent SET createdAt = time::now()`. Returns bare edge ID string.
 
 ---
 
-## ⏳ Phase 4: Service Orchestration (`packages/core/src/services/`)
-- [ ] **`approvePromotionRequest(...)`**:
-  - Verify pending state.
-  - Verify reviewer's `rootScope` covers `request.toScope` via graph hierarchy check.
-  - Execute cross-scope memory migration (`admin.forget()` in draft scope, `admin.remember()` in target scope with provenance labels).
-  - Update DB status to `"approved"`.
-  - Create `derivedFrom` edge if derived from parent proposal.
+## ⏳ Active MVP Sprint: Finishing the Presentable Demo
+
+### Phase 4: Service Orchestration (`packages/core/src/services/`)
+- [x] **`approvePromotionRequest(...)`**:
+  - Validates pending status.
+  - Generates type-safe provenance labels (`Provenance.forApproval`).
+  - Executes cross-scope memory migration (`adminMemory.forget` & `adminMemory.remember`).
+  - Updates DB status to `"approved"` with reviewer ID and timestamp.
+  - Links lineage DAG edge via `createDerivedFromEdge` if `derivedFromId` is present.
+  - Returns updated `PromotionRequestDto`.
 - [ ] **`rejectPromotionRequest(...)`**:
   - Verify scope authority.
   - Update DB status to `"rejected"` with reason.
 
 ---
 
-## ⏳ Phase 5: Verification & Integration Testing
+### Phase 5: Verification & Integration Testing
 - [ ] Write integration test script `tests/test_promotion_flow.ts`.
 - [ ] Verify full end-to-end lifecycle on Surreal Cloud.
 
 ---
 
-## ⏳ Phase 6: Immediate MVP Surface (`apps/web` & `@surrealmind/mcp`)
-- [ ] **TanStack Start Pilot UI (`apps/web`)**: Focus strictly on the **Engineering ↔ Product** pilot workflow (Scope/Memory Explorer + Promotion Queue Dashboard).
-- [ ] **MCP Capture Wedge (`@surrealmind/mcp`)**: Minimal local stdio MCP tool calling `apps/api` (`POST /promotions` with `x-idempotency-key`) so coding agents can submit promotion requests directly.
+### Phase 6: Pilot Web UI & Demo Dashboard (`apps/web`)
+- [ ] **TanStack Start Pilot UI (`apps/web`)**: Focused strictly on the **Engineering ↔ Product** pilot workflow:
+  - Scope/Memory Explorer (browsing active facts per scope).
+  - Promotion Queue Dashboard (visual diff: `originalDraft` vs `reviewedFact`).
+  - 1-click Approval/Rejection executing live backend cross-scope memory migration.
+  - Provenance Lineage Badge showing parent `derivedFrom` link.
+
+---
+
+## 🔮 Post-MVP Enterprise Backlog
+All advanced features (Autonomous Curator Agent, Role-Gated Authority, Proactive IDE Priming, Semantic CI/CD Linter, TTL Pruning) are documented and tracked in [FEATURES.md](file:///projects/surrealmind/FEATURES.md).

@@ -1,6 +1,7 @@
 import type { AgentRecord } from "../models/agent.js"
 
 export interface AgentDto {
+  kind: "agent"
   id: string
   name: string
   workspaceId: string
@@ -21,6 +22,7 @@ export interface CreateAgentDto {
 
 export function toAgentDto(r: AgentRecord): AgentDto {
   return {
+    kind: "agent",
     id: String(r.id.id),
     name: r.name,
     workspaceId: String(r.workspace.id),

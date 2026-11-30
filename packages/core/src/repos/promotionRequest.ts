@@ -33,7 +33,11 @@ export async function createPromotionRequest(db: Surreal, request: CreatePromoti
     throw new Error("Failed to create promotion request")
   }
 
-  return toPromotionRequestDto(promotionRequest)
+  if (request.derivedFromId) {
+    await createDerivedFromEdge(db, String(promotionRequest.id.id), request.derivedFromId)
+  }
+
+  return toPromotionRequestDto(promotionRequest, request.derivedFromId)
 }
 
 export async function fetchPromotionRequest(db: Surreal, requestId: string): Promise<PromotionRequestDto | null> {
@@ -65,7 +69,7 @@ export async function getPendingPromotionRequests(db: Surreal, workspaceId: stri
     toScopeId: new RecordId(T.scope, toScopeId)
   })
 
-  return (promotionRequests ?? []).map(toPromotionRequestDto)
+  return (promotionRequests ?? []).map((req) => toPromotionRequestDto(req))
 }
 
 export async function updatePromotionStatus(db: Surreal, requestId: string, status: PromotionStatus, reviewedBy: string, rejectionReason?: string) : Promise<PromotionRequestDto | null> {
@@ -92,4 +96,16 @@ export async function updatePromotionStatus(db: Surreal, requestId: string, stat
 
   if (!promotionRequest) return null
   return toPromotionRequestDto(promotionRequest)
+}
+
+export async function createDerivedFromEdge(db: Surreal, childRequestId: string, parentRequestId: string): Promise<string> {
+  const edge = await db.relate<{ id: RecordId }>(
+    new RecordId(T.promotionRequest, childRequestId),
+    T.derivedFrom,
+    new RecordId(T.promotionRequest, parentRequestId)
+  )
+
+  if (!edge) { throw new Error("Failed to create derivedFrom edge")}
+
+  return String(edge.id.id)
 }

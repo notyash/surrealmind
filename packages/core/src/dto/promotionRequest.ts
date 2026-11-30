@@ -18,6 +18,7 @@ export interface PromotionRequestDto {
   reviewedBy?: string | undefined
   reviewedAt?: string | undefined
   rejectionReason?: string | undefined
+  derivedFromId?: string | undefined
 }
 
 export interface CreatePromotionRequestDto {
@@ -29,6 +30,7 @@ export interface CreatePromotionRequestDto {
   authorType: "user" | "agent"
   workspace: string
   idempotencyKey?: string
+  derivedFromId?: string | undefined
 }
 
 export interface PromotionResult {
@@ -39,10 +41,10 @@ export interface PromotionResult {
 }
 
 function isAgentRecord(author: HydratedPromotionRequestRecord["author"]): author is AgentRecord {
-  return "owner" in author || "model" in author
+  return "owner" in author
 }
 
-export function toPromotionRequestDto(r: HydratedPromotionRequestRecord): PromotionRequestDto {
+export function toPromotionRequestDto(r: HydratedPromotionRequestRecord, derivedFromId?: string): PromotionRequestDto {
   const authorDto = isAgentRecord(r.author) ? toAgentDto(r.author) : toUserDto(r.author)
 
   return {
@@ -57,6 +59,7 @@ export function toPromotionRequestDto(r: HydratedPromotionRequestRecord): Promot
     requestedAt: r.requestedAt instanceof Date ? r.requestedAt.toISOString() : String(r.requestedAt),
     reviewedBy: r.reviewedBy ? String(r.reviewedBy.id) : undefined,
     reviewedAt: r.reviewedAt instanceof Date ? r.reviewedAt.toISOString() : (r.reviewedAt ? String(r.reviewedAt) : undefined),
-    rejectionReason: r.rejectionReason ?? undefined
+    rejectionReason: r.rejectionReason ?? undefined,
+    derivedFromId
   }
 }

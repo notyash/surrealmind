@@ -1,10 +1,10 @@
 # SurrealMind: Complete Session Handoff & Architecture Context
 
-**Date:** 2026-11-29  
-**Active Branch:** `feat/core-domain-promotion` (commit `ca2723d`)  
+**Date:** 2026-11-30  
+**Active Branch:** `feat/core-domain-promotion`  
 **Repository:** `https://github.com/notyash/surrealmind`  
 **Live Edge API:** `https://surrealmind-api.yashdahapute7.workers.dev`  
-**Current Progress:** Phase 1 & 2 Completed ✅ | Edge API & CI/CD Deployed ✅ | Phase 3 (4 of 5 done: next is `createDerivedFromEdge`) ⏳  
+**Current Progress:** Phase 1, 2, & 3 Completed ✅ | Edge API & CI/CD Deployed ✅ | Active: Phase 4 (Service Orchestration: `approvePromotionRequest` & `rejectPromotionRequest`) ⏳  
 
 ---
 
@@ -26,9 +26,13 @@ When resuming this project on a new machine / session:
    * **Predict before explaining:** When the user asks "why" or "how", first ask for their prediction in 1–2 sentences (Rule 2).
    * **Hints before answers:** Provide small hints first; escalate only if stuck (Rule 3).
    * **Code style:** **NEVER include semicolons (`;`)** in JavaScript/TypeScript code snippets (Rule 8).
+   * **Function style:** Always use standard `function` syntax (`export function foo(...)` or `export async function foo(...)`), never arrow function assignments.
+   * **Parameter formatting:** Keep function parameters on a single line unless there is a very large number of parameters that warrants multiline.
+   * **Single-line if statements:** If an `if` statement contains only a single line of code (such as a `return` or `throw new Error(...)`), write it on a single line (e.g. `if (!x) return null` or `if (!x) throw new Error(...)`).
+   * **Label casing:** Use **`camelCase`** for provenance labels and metadata keys (`authorType=...`, `promotedFrom=...`, `requestId=...`) to match the rest of the monorepo.
    * **Strict sequencing:** Do **NOT** touch `apps/web` until `packages/core` is 100% completed and tested against Surreal Cloud.
    * **User runs bash commands:** The user runs terminal commands in their WSL Ubuntu environment; do not execute background mutations without explicit alignment.
-4. **Immediate Task:** Implement the final repository primitive: `createDerivedFromEdge(db, childRequestId, parentRequestId)` in `packages/core/src/repos/promotionRequest.ts`.
+4. **Immediate Task:** Implement Phase 4 Service Orchestration: `rejectPromotionRequest(db, requestId, reviewerId, rejectionReason)` in `packages/core/src/services/reject.ts`.
 
 ---
 
@@ -86,7 +90,8 @@ When resuming this project on a new machine / session:
 | `packages/core/src/models/` | ✅ Completed | `promotionRequest.ts`, `scope.ts`, `agent.ts`, `workspace.ts`, `user.ts`. Strict RecordId types. |
 | `packages/core/src/dto/` | ✅ Completed | Hydrated DTOs with bare string IDs and `toPromotionRequestDto()` mapper. |
 | `packages/core/src/repos/_tables.ts` | ✅ Completed | Strongly typed table references for SurrealQL queries. |
-| `packages/core/src/repos/promotionRequest.ts` | ⏳ 80% Done | `createPromotionRequest` ✅, `fetchPromotionRequest` ✅, `getPendingPromotionRequests` ✅, `updatePromotionStatus` ✅, **`createDerivedFromEdge` (PENDING)**. |
+| `packages/core/src/repos/promotionRequest.ts` | ✅ Completed | `createPromotionRequest` ✅, `fetchPromotionRequest` ✅, `getPendingPromotionRequests` ✅, `updatePromotionStatus` ✅, `createDerivedFromEdge` ✅. |
+| `AGENTS.md` | ✅ Completed | Autonomous agent lifecycle, MCP interface, anti-hallucination guardrails, and roadmap. |
 | `packages/core/tsconfig.json` & root `tsconfig.json` | ✅ Completed | Monorepo typecheck cleaned up; `"noEmit": true`, `"declaration": false`, `"exclude": ["node_modules", "apps/web", "dist"]`. Exits with 0 errors. |
 | `apps/api/` | ✅ Completed | Live on Cloudflare Workers (`feat/infra-edge-api` merged to `main` via PR #2 `e09e6ac`). |
 | `apps/web/` | ⏸️ Parked | TanStack Start starter. Strictly parked until `packages/core` is 100% complete and tested. |

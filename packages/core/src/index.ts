@@ -1,6 +1,7 @@
 export * from "./utils/config.js"
 export * from "./utils/surrealdb.js"
-export * from "./services/promote.js"
+export * from "./utils/provenance.js"
+export * from "./services/approve.js"
 
 export * from "./models/promotionRequest.js"
 export * from "./models/scope.js"
