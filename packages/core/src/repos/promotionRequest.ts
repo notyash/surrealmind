@@ -9,14 +9,16 @@ export async function createPromotionRequest(db: Surreal, request: CreatePromoti
     : new RecordId(T.user, request.authorId)
 
   const query = `
-    CREATE ONLY type::table($table) CONTENT {
-      fromScope: $fromScope,
-      toScope: $toScope,
-      originalDraft: $originalDraft,
-      reviewedFact: $reviewedFact,
-      author: $author,
-      workspace: $workspace
-    } RETURN AFTER
+    SELECT * FROM ONLY (
+      CREATE ONLY type::table($table) CONTENT {
+        fromScope: $fromScope,
+        toScope: $toScope,
+        originalDraft: $originalDraft,
+        reviewedFact: $reviewedFact,
+        author: $author,
+        workspace: $workspace
+      } RETURN AFTER
+    ) FETCH fromScope, toScope, author, workspace
   `
 
   const [promotionRequest] = await db.query<[HydratedPromotionRequestRecord | null]>(query, {
@@ -33,11 +35,15 @@ export async function createPromotionRequest(db: Surreal, request: CreatePromoti
     throw new Error("Failed to create promotion request")
   }
 
-  return toPromotionRequestDto(promotionRequest)
+  if (request.derivedFromId) {
+    await createDerivedFromEdge(db, String(promotionRequest.id.id), request.derivedFromId)
+  }
+
+  return toPromotionRequestDto(promotionRequest, request.derivedFromId)
 }
 
-export async function fetchPromotionRequest(db: Surreal, id: string): Promise<PromotionRequestDto | null> {
-  const recordId = new RecordId(T.promotionRequest, id)
+export async function fetchPromotionRequest(db: Surreal, requestId: string): Promise<PromotionRequestDto | null> {
+  const recordId = new RecordId(T.promotionRequest, requestId)
   const query = `SELECT * FROM ONLY $id FETCH fromScope, toScope, author, workspace`
 
   const [promotionRequest] = await db.query<[HydratedPromotionRequestRecord | null]>(query, { id: recordId })
@@ -45,8 +51,6 @@ export async function fetchPromotionRequest(db: Surreal, id: string): Promise<Pr
 
   return toPromotionRequestDto(promotionRequest)
 }
-
-export const fetchPromotionRequestById = fetchPromotionRequest
 
 export async function getPendingPromotionRequests(db: Surreal, workspaceId: string, toScopeId: string, includeChildren: boolean = false): Promise<PromotionRequestDto[]> {
   const scopeCondition = includeChildren
@@ -67,5 +71,40 @@ export async function getPendingPromotionRequests(db: Surreal, workspaceId: stri
     toScopeId: new RecordId(T.scope, toScopeId)
   })
 
-  return (promotionRequests ?? []).map(toPromotionRequestDto)
+  return (promotionRequests ?? []).map((req) => toPromotionRequestDto(req))
+}
+
+export async function updatePromotionStatus(db: Surreal, requestId: string, status: PromotionStatus, reviewedBy: string, rejectionReason?: string) : Promise<PromotionRequestDto | null> {
+  const query = `
+  SELECT * FROM ONLY (
+    UPDATE ONLY $requestId
+    SET status = $status,
+        reviewedBy = $reviewedBy,
+        reviewedAt = time::now(),
+        rejectionReason = IF $reason != NONE THEN $reason ELSE NONE END
+    RETURN AFTER
+  ) FETCH fromScope, toScope, author, workspace
+  `
+
+  const [promotionRequest] = await db.query<[HydratedPromotionRequestRecord | null]>(query, {
+    requestId: new RecordId(T.promotionRequest, requestId),
+    status,
+    reviewedBy: new RecordId(T.user, reviewedBy),
+    reason: rejectionReason ?? undefined
+  })
+
+  if (!promotionRequest) return null
+  return toPromotionRequestDto(promotionRequest)
+}
+
+export async function createDerivedFromEdge(db: Surreal, childRequestId: string, parentRequestId: string): Promise<string> {
+  const edge = await db.relate<{ id: RecordId }>(
+    new RecordId(T.promotionRequest, childRequestId),
+    T.derivedFrom,
+    new RecordId(T.promotionRequest, parentRequestId)
+  )
+
+  if (!edge) { throw new Error("Failed to create derivedFrom edge")}
+
+  return String(edge.id.id)
 }

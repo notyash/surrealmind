@@ -1,6 +1,7 @@
 import type { UserRecord } from "../models/user.js"
 
 export interface UserDto {
+  kind: "user"
   id: string
   username: string
   email: string
@@ -11,6 +12,7 @@ export interface UserDto {
 
 export function toUserDto(r: UserRecord): UserDto {
   return {
+    kind: "user",
     id: String(r.id.id),
     username: r.username,
     email: r.email,

@@ -1,4 +1,4 @@
-import { connectAdminDb } from "./migrate.js"
+import { connectAdminDb } from "./migrateDb.js"
 
 async function seed() {
   const db = await connectAdminDb()

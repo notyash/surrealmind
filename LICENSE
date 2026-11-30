@@ -1,0 +1,35 @@
+Functional Source License, Version 1.1, Apache 2.0 Change License
+(FSL-1.1-Apache-2.0)
+
+Copyright (c) 2026 Yash Dahapute and SurrealMind Contributors.
+
+1. Licensor. The Licensor is the person or entity providing this Software, as
+identified above.
+
+2. Grant. The Licensor hereby grants to each person or entity ("You") who
+obtains a copy of this Software the right to use, study, modify, and distribute
+the Software, each subject to the Non-Compete Exclusions in Section 3 and the
+Change License in Section 4.
+
+3. Non-Compete Exclusions. You may not make the Software available to others as
+a managed service, where the primary purpose is for others to use the features
+of the Software, without the Licensor's prior written permission.
+
+4. Change License. Two (2) years after the date the Licensor makes each version
+of the Software available, this Software will automatically be licensed under
+the Apache License, Version 2.0 ("Apache 2.0"), and Section 3 of this License
+will not apply to that version.
+
+5. Notice. You must retain all copyright notices, this License, and the
+following notice in all copies or substantial portions of the Software:
+
+   "Licensed under the Functional Source License, Version 1.1, Apache 2.0
+   Change License (FSL-1.1-Apache-2.0). See LICENSE for details."
+
+6. Disclaimer. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE SOFTWARE IS PROVIDED
+"AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE,
+AND NONINFRINGEMENT. IN NO EVENT SHALL THE LICENSOR BE LIABLE FOR ANY CLAIM,
+DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+OR OTHER DEALINGS IN THE SOFTWARE.

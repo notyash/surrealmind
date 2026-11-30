@@ -1,8 +1,12 @@
-import { connectAdminDb, runMigrations } from "./migrate.js"
+import { connectAdminDb, runMigrations } from "./migrateDb.js"
 
 const DB = "surrealmind"
 
 async function reset() {
+  if (process.env.NODE_ENV === "production" || process.env.SURREAL_DATABASE_URL?.includes("prod")) {
+    throw new Error("ABORTED: Cannot reset database in production environment.")
+  }
+
   const db = await connectAdminDb()
   console.log(`Resetting database: ${DB}`)
   try {

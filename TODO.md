@@ -1,5 +1,14 @@
 # SurrealMind - Backend & Schema Implementation Roadmap
 
+## 📌 Home PC Action Items
+- [ ] **Track & Update `AGENT_RULES.md` on PC:**
+  - Remove `AGENT_RULES.md` from `.gitignore`.
+  - Add Rule: **Single-Line Function Parameters** (keep parameters on a single line unless unusually long).
+  - Add Rule: **Single-Line `if` Statements** (if an `if` block has 1 line like `return` or `throw`, write it inline: `if (!x) return null`).
+  - Commit and push `AGENT_RULES.md`.
+
+---
+
 ## ✅ Phase 1: Database Schema Finalized (`packages/core/src/db/`)
 - [x] **`user.surql`**: Hardened with Argon2, private email, hidden password hash, and colleague-only discovery (`$auth->memberOf.out<-memberOf.in`).
 - [x] **`workspace.surql`**: Hardened multi-tenant root with owner and member access controls.
@@ -35,7 +44,7 @@
 
 ---
 
-## ⏳ Phase 3: Repository Primitives (`packages/core/src/repos/promotionRequest.ts`)
+## ✅ Phase 3: Repository Primitives (`packages/core/src/repos/promotionRequest.ts`)
 - [x] **`createPromotionRequest(db, request)`**: Single-roundtrip `CREATE ONLY ... RETURN AFTER FETCH fromScope, toScope, author, workspace`. Uses typed `authorId` and `authorType: "user" | "agent"` with zero `.replace()`.
 - [x] **`fetchPromotionRequest(db, id)`**: Single-roundtrip `SELECT * FROM ONLY $id FETCH fromScope, toScope, author, workspace`.
 - [x] **`getPendingPromotionRequests(db, workspaceId, toScopeId, includeChildren: boolean)`**:
@@ -44,27 +53,63 @@
   - When `includeChildren === true`: traverse graph `toScope IN $toScopeId.{..+collect+inclusive}->parentOf->scope`.
   - Hydrate with `FETCH fromScope, toScope, author, workspace`.
   - Maps to hydrated DTOs with bare IDs.
-- [ ] **`updatePromotionStatus(db, id, status, reviewDetails)`**:
-  - Update `status`, `reviewedBy`, `reviewedAt`, and optional `rejectionReason`.
-  - Return updated hydrated `PromotionRequestDto`.
-- [ ] **`createDerivedFromEdge(db, childRequestId, parentRequestId)`**:
-  - Insert graph relation: `RELATE $child->derivedFrom->$parent SET createdAt = time::now()`.
+- [x] **`updatePromotionStatus(db, id, status, reviewDetails)`**:
+  - Implemented using atomic subquery expression: `SELECT * FROM ONLY ( UPDATE ONLY $requestId SET status = $status, reviewedBy = $reviewedBy, rejectionReason = $reason, reviewedAt = time::now() RETURN AFTER ) FETCH fromScope, toScope, author, workspace`.
+  - Single-roundtrip mutation + hydration returning `PromotionRequestDto`.
+- [x] **`createDerivedFromEdge(db, childRequestId, parentRequestId)`**:
+  - Insert graph relation: `RELATE $child->derivedFrom->$parent SET createdAt = time::now()`. Returns bare edge ID string.
 
 ---
 
-## ⏳ Phase 4: Service Orchestration (`packages/core/src/services/`)
-- [ ] **`approvePromotionRequest(...)`**:
-  - Verify pending state.
-  - Verify reviewer's `rootScope` covers `request.toScope` via graph hierarchy check.
-  - Execute cross-scope memory migration (`admin.forget()` in draft scope, `admin.remember()` in target scope with provenance labels).
-  - Update DB status to `"approved"`.
-  - Create `derivedFrom` edge if derived from parent proposal.
-- [ ] **`rejectPromotionRequest(...)`**:
-  - Verify scope authority.
-  - Update DB status to `"rejected"` with reason.
+## ⏳ Active MVP Sprint: Finishing the Presentable Demo
+
+## ✅ Phase 4: Service Orchestration (`packages/core/src/services/`)
+- [x] **`approvePromotionRequest(...)`**:
+  - Validates pending status.
+  - Generates type-safe provenance labels (`Provenance.forApproval`).
+  - Executes cross-scope memory migration (`adminMemory.forget` & `adminMemory.remember`).
+  - Updates DB status to `"approved"` with reviewer ID and timestamp.
+  - Links lineage DAG edge via `createDerivedFromEdge` if `derivedFromId` is present.
+  - Returns updated `PromotionRequestDto`.
+- [x] **`rejectPromotionRequest(...)`**:
+  - Validates pending status.
+  - Updates DB status to `"rejected"` with reviewer ID and rejection reason.
+  - Returns updated `PromotionRequestDto`.
 
 ---
 
-## ⏳ Phase 5: Verification & Integration Testing
-- [ ] Write integration test script `tests/test_promotion_flow.ts`.
-- [ ] Verify full end-to-end lifecycle on Surreal Cloud.
+## ✅ Phase 5: Verification & Integration Testing
+- [x] **`tests/testPromotionFlow.ts`**:
+  - Registered scopes in `@surrealdb/memory` (Spectron Cloud).
+  - Seeded multi-tenant topology (`workspace:surrealdb`, `user:tobie`, `user:chiru`, `user:yash`, `agent:fde_bot`, `scope:devex`, `scope:fde_yash`).
+  - Staged draft fact in `company/fde/yash`.
+  - Created proposal from `fde_bot` to `company/devex`.
+  - Verified pending queue discovery with recursive tree traversal (`includeChildren: true`).
+  - Approved request with Chiru, verified memory promotion in `company/devex`, and asserted draft retirement in `company/fde/yash`.
+  - Linked follow-up request via `derivedFrom` DAG relation.
+  - Rejected proposal and verified default reason fallback (`"A rejection reason wasn't provided."`).
+  - Verified final pending queue transitions to 0.
+
+---
+
+### 🎯 Pre-UI Hardening & MVP Gaps (Next Session Kickoff)
+- [ ] **Background Memory Consolidation Trigger**:
+  - Automatically fire `adminMemory.consolidate({ ... })` asynchronously upon successful promotion to pool recent facts and consolidate observations in target `toScope` without blocking the reviewer UI.
+- [ ] **Basic Scope Service Primitives (`packages/core/src/repos/scope.ts`)**:
+  - `createScope(db, workspaceId, name, path, parentScopeId?)`: Clean helper for UI consumption to create a scope and link `parentOf` edge.
+  - `getScopeTree(db, workspaceId)`: Returns the hierarchical tree of scopes for the UI Explorer.
+- [ ] **Idempotency Guard**: Handle duplicate `createPromotionRequest` calls gracefully when `idempotencyKey` matches an existing proposal.
+
+---
+
+### Phase 6: Pilot Web UI & Demo Dashboard (`apps/web`)
+- [ ] **TanStack Start Pilot UI (`apps/web`)**: Focused strictly on the **Engineering ↔ Product** pilot workflow:
+  - Scope/Memory Explorer (browsing active facts per scope).
+  - Promotion Queue Dashboard (visual diff: `originalDraft` vs `reviewedFact`).
+  - 1-click Approval/Rejection executing live backend cross-scope memory migration.
+  - Provenance Lineage Badge showing parent `derivedFrom` link.
+
+---
+
+## 🔮 Post-MVP Enterprise Backlog
+All advanced features (Autonomous Curator Agent, Role-Gated Authority, Proactive IDE Priming, Semantic CI/CD Linter, TTL Pruning) are documented and tracked in [FEATURES.md](file:///projects/surrealmind/FEATURES.md).
