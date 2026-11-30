@@ -1,14 +1,16 @@
 import { AgentMemory } from "@surrealdb/memory"
-import { setGlobalDispatcher, Agent } from "undici"
 import { getMemoryConfig, requireEnv } from "../utils/config.js"
 import { withRetry } from "../utils/retry.js"
 
-const globalAgent = new Agent({
-  connect: {
-    timeout: 30_000
-  }
-})
-setGlobalDispatcher(globalAgent)
+if (typeof process !== "undefined" && Boolean(process.versions?.node)) {
+  import("undici").then(({ setGlobalDispatcher, Agent }) => {
+    setGlobalDispatcher(new Agent({
+      connect: {
+        timeout: 30_000
+      }
+    }))
+  }).catch(() => {})
+}
 
 export type RoleKeyEnv = "ADMIN_KEY" | string
 
