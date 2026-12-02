@@ -79,11 +79,11 @@ export default async function runPromotionFlowTest(): Promise<void> {
       workspace = workspace:surrealdb;
 
     UPSERT agent:fde_bot SET
-      name = 'FDE Integration Bot',
+      name = 'FDE Integration Agent',
       workspace = workspace:surrealdb,
       owner = user:yash,
       scope = scope:fde_yash,
-      model = 'claude-3-7-sonnet';
+      model = 'claude-3-5-sonnet';
 
     LET $existing1 = (SELECT id FROM parentOf WHERE in = scope:devex AND out = scope:devex_chiru);
     IF count($existing1) == 0 THEN
@@ -95,13 +95,26 @@ export default async function runPromotionFlowTest(): Promise<void> {
       RELATE scope:fde->parentOf->scope:fde_yash;
     END;
   `)
-  console.log("  ✓ Seeded users (tobie [CEO], chiru [DevEx Lead], yash [FDE]), workspace (SurrealDB), scopes, agent, and parentOf tree relations.")
+  console.log("  ✓ Seeded users (Tobie [CEO], Chiru [DevEx Lead], Yash [FDE]), workspace (SurrealDB), scopes, agent, and parentOf tree relations.")
+
+  // Seed clear organizational context into memory for rich 3D graph entities
+  await adminMemory.remember("Tobie Morgan Hitchcock is the CEO and founder of SurrealDB leading company strategy.", {
+    scopes: "company",
+    labels: ["role=CEO", "org=SurrealDB"]
+  })
+  await adminMemory.remember("Chiru is the Lead of Developer Experience (DevEx) at SurrealDB governing developer tools and SDKs.", {
+    scopes: "company/devex",
+    labels: ["role=DevEx_Lead", "org=SurrealDB"]
+  })
+  await adminMemory.remember("Yash Dahapute is a Forward Deployed Engineer (FDE) at SurrealDB building the SurrealMind context governance hub.", {
+    scopes: "company/fde",
+    labels: ["role=FDE", "org=SurrealDB"]
+  })
 
   console.log("\nStep 3: Staging Raw Draft in Leaf Scope (company/fde/yash)...")
   await db.query(`DELETE promotionRequest WHERE status = 'pending'`)
-  const testRunId = Date.now()
-  const draftText = `In client deployment cluster ${testRunId}, noticed SurrealDB v2 connection pool requires keep-alive ping every 45s to avoid AWS NLB idle timeouts.`
-  const reviewedFactText = `SurrealDB v2 client connection pool must configure keep-alive ping interval to 45 seconds to prevent cloud load balancer idle socket closure [cluster ${testRunId}].`
+  const draftText = "In client pilot deployments, discovered that mobile clients lose session cookies on edge worker domains. Replaced session cookies with Bearer token authentication in the Authorization header to prevent silent auth drops."
+  const reviewedFactText = "All mobile and edge API endpoints in SurrealDB must enforce Bearer token authentication in the Authorization header; session cookies are strictly deprecated for mobile clients."
 
   await adminMemory.remember(draftText, {
     scopes: "company/fde/yash",
@@ -118,7 +131,7 @@ export default async function runPromotionFlowTest(): Promise<void> {
     authorId: "fde_bot",
     authorType: "agent",
     workspace: "surrealdb",
-    idempotencyKey: "test-pr-keepalive-001"
+    idempotencyKey: "test-pr-bearer-auth-001"
   })
 
   console.log(`  ✓ Created Promotion Request ID: ${request1.id}`)
@@ -139,29 +152,29 @@ export default async function runPromotionFlowTest(): Promise<void> {
   if (approved.reviewedBy !== "chiru") throw new Error("Expected reviewedBy to be chiru.")
 
   console.log("\nStep 7: Verifying Memory Migration & Draft Retirement...")
-  const searchResult = await adminMemory.recall("keep-alive ping interval", {
+  const searchResult = await adminMemory.recall("Bearer token authentication", {
     lens: "company/devex",
     k: 3
   })
-  const factFoundInDevex = searchResult.hits.some(h => h.text.includes("45 seconds"))
+  const factFoundInDevex = searchResult.hits.some(h => h.text.includes("Bearer token"))
   if (!factFoundInDevex) {
     throw new Error("Promoted fact was not found in target scope 'company/devex'.")
   }
   console.log("  ✓ Promoted fact confirmed in 'company/devex' with provenance metadata.")
 
-  const draftCheck = await adminMemory.recall(`cluster ${testRunId}`, {
+  const draftCheck = await adminMemory.recall("mobile clients lose session cookies", {
     lens: "company/fde/yash",
     k: 5
   })
-  const draftRemains = draftCheck.hits.some(h => h.id.startsWith("memory_chunk:") && h.text.includes(`cluster ${testRunId}`))
+  const draftRemains = draftCheck.hits.some(h => h.id.startsWith("memory_chunk:") && h.text.includes("session cookies"))
   if (draftRemains) {
     throw new Error("Draft chunk still exists in private scope 'company/fde/yash' after approval.")
   }
   console.log("  ✓ Draft retirement confirmed: memory_chunk purged from 'company/fde/yash'.")
 
   console.log("\nStep 8: Creating Promotion Request 2 with derivedFrom Lineage DAG...")
-  const draft2 = "Observed SurrealDB v2 client reconnect jitter helps smooth thundering herd spikes during cluster leader re-election."
-  const reviewed2 = "SurrealDB v2 client connection retry policy must incorporate exponential backoff with full jitter."
+  const draft2 = "Discovered that SurrealDB v2 client reconnect jitter prevents thundering herd spikes during cluster leader failover."
+  const reviewed2 = "All SurrealDB v2 client connection pools must incorporate exponential backoff with full jitter during reconnects."
 
   const request2 = await createPromotionRequest(db, {
     fromScope: "fde_yash",
