@@ -16,4 +16,5 @@ export * from "./dto/user.js"
 export * from "./dto/agent.js"
 
 export * from "./repos/promotionRequest.js"
+export * from "./repos/agent.js"
 export * from "./repos/_tables.js"
