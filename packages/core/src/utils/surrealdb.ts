@@ -5,10 +5,11 @@ let dbInstance: Surreal | null = null
 
 export async function getDb(): Promise<Surreal> {
   if (!dbInstance) {
-    dbInstance = new Surreal()
+    const db = new Surreal()
     const { url, username, password } = getDatabaseConfig()
+    const rpcUrl = url.replace(/^wss:/, "https:").replace(/^ws:/, "http:")
 
-    await dbInstance.connect(url, {
+    await db.connect(rpcUrl, {
       namespace: "surrealmind",
       database: "surrealmind",
       authentication: {
@@ -17,7 +18,8 @@ export async function getDb(): Promise<Surreal> {
       }
     })
 
-    await dbInstance.ready
+    await db.ready
+    dbInstance = db
   }
   return dbInstance
 }

@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import * as React from 'react'
 
 export const Route = createFileRoute('/')({
@@ -16,9 +16,17 @@ function MinimalPlaceholder() {
         <p className="text-lg text-zinc-600 max-w-2xl leading-relaxed">
           The "Git Pull Request & Review System" for enterprise AI memory. Built on SurrealDB v2 and Cloudflare Workers.
         </p>
-        <div className="inline-flex items-center gap-2 text-xs text-zinc-500 bg-zinc-100 border border-zinc-200 px-3 py-1.5 rounded-md font-mono">
-          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-          Backend & Edge API: Live • Pilot Web Dashboard: Deploying
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-2 text-xs font-medium bg-zinc-950 text-white px-4 py-2 rounded-lg hover:bg-zinc-800 transition"
+          >
+            Open Dashboard →
+          </Link>
+          <div className="inline-flex items-center gap-2 text-xs text-zinc-500 bg-zinc-100 border border-zinc-200 px-3 py-1.5 rounded-md font-mono">
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Backend & Edge API: Live • Pilot Web Dashboard: Live
+          </div>
         </div>
       </div>
 

@@ -36,24 +36,29 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body className="min-h-screen bg-white text-zinc-900 flex flex-col font-sans antialiased">
         <header className="border-b border-zinc-200 bg-white">
           <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-6">
               <Link to="/" className="text-base font-bold tracking-tight text-zinc-950">
                 SurrealMind
               </Link>
-              <span className="text-[11px] bg-zinc-100 text-zinc-600 border border-zinc-200 px-2 py-0.5 rounded font-medium">
-                BUILD 2036
-              </span>
+              <nav className="flex items-center gap-4 text-xs font-medium">
+                <Link
+                  to="/"
+                  activeOptions={{ exact: true }}
+                  activeProps={{ className: 'text-zinc-950' }}
+                  inactiveProps={{ className: 'text-zinc-500 hover:text-zinc-900 transition' }}
+                >
+                  Overview
+                </Link>
+                <Link
+                  to="/dashboard"
+                  activeProps={{ className: 'text-zinc-950' }}
+                  inactiveProps={{ className: 'text-zinc-500 hover:text-zinc-900 transition' }}
+                >
+                  Dashboard
+                </Link>
+              </nav>
             </div>
             <div className="flex items-center gap-5 text-sm">
-              <a
-                href="https://surrealmind-api.yashdahapute7.workers.dev/health"
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-zinc-600 hover:text-zinc-950 flex items-center gap-1.5 transition"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                Edge API
-              </a>
               <a
                 href="https://github.com/notyash/surrealmind"
                 target="_blank"
