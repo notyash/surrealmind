@@ -183,9 +183,14 @@ function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-            Memory Governance
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+              Memory Governance
+            </h1>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+              Work in Progress • Demo Preview
+            </span>
+          </div>
           <p className="text-sm text-zinc-500 mt-1">
             Review agent drafts from private scopes and promote verified rules to shared team memory.
           </p>
