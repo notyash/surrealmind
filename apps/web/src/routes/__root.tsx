@@ -58,7 +58,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                 </Link>
               </nav>
             </div>
-            <div className="flex items-center gap-5 text-sm">
+            <div className="flex items-center gap-4 text-sm">
+              <span className="hidden sm:inline-flex text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                Work in Progress • Demo Preview
+              </span>
               <a
                 href="https://github.com/notyash/surrealmind"
                 target="_blank"
