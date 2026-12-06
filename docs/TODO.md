@@ -112,8 +112,8 @@
 ---
 
 ### 🛡️ Deferred Hardening & Security Notes (Post-MVP)
-- [ ] **Idempotency Key Scoping & Payload Verification**: Scope `idempotencyKey` uniqueness per `workspace` / `author` and verify retry payloads (`toScope`, `originalDraft`, `reviewedFact`) match the original request (rejecting mismatches with a conflict error).
-- [ ] **Promotion Ancestor Validation**: Verify in SurrealDB (`parentOf` traversal) that `toScope` is an ancestor of `fromScope` so agents cannot propose promotions into sibling or unrelated scopes.
+- [ ] **Idempotency Payload Verification (`payloadHash`)**: Hash retry payloads (`toScope`, `originalDraft`, `reviewedFact`) and reject with a conflict error if an `idempotencyKey` is reused with different parameters (workspace scoping is already enforced).
+- [ ] **Read-Access Scope Filtering (`list_scopes` & `propose_promotion`)**: Filter `list_scopes` and validate `toScope` in `propose_promotion` against the scopes the agent actually has read access to (e.g. via `ctx.memory.scopes.list()`), rather than all scopes in the workspace.
 - [ ] **Automated Agent Provisioning (`provisionAgent`)**: Automate `createScope` + `createAgent` + `adminMemory.keys.create(...)` in `packages/core/src/services/` so onboarding mints scoped keys without Studio and supports rotation/revocation.
 - [ ] **Remote MCP Transport & Auth**: Add Streamable HTTP transport and per-request authentication to `apps/mcp` for hosted multi-tenant deployments (beyond local `StdioServerTransport`).
 - [ ] **API Auth & Zod Validation (`apps/api`)**: Add authentication middleware and Zod request schemas to `apps/api/src/routes/promotions.ts`.
