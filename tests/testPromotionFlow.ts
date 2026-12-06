@@ -58,6 +58,11 @@ export default async function runPromotionFlowTest(): Promise<void> {
       name = 'SurrealDB',
       owner = user:tobie;
 
+    UPSERT scope:company SET
+      name = 'SurrealDB Company',
+      path = 'company',
+      workspace = workspace:surrealdb;
+
     UPSERT scope:devex SET
       name = 'Developer Experience',
       path = 'company/devex',
@@ -84,6 +89,16 @@ export default async function runPromotionFlowTest(): Promise<void> {
       owner = user:yash,
       scope = scope:fde_yash,
       model = 'claude-3-5-sonnet';
+
+    LET $existing0a = (SELECT id FROM parentOf WHERE in = scope:company AND out = scope:devex);
+    IF count($existing0a) == 0 THEN
+      RELATE scope:company->parentOf->scope:devex;
+    END;
+
+    LET $existing0b = (SELECT id FROM parentOf WHERE in = scope:company AND out = scope:fde);
+    IF count($existing0b) == 0 THEN
+      RELATE scope:company->parentOf->scope:fde;
+    END;
 
     LET $existing1 = (SELECT id FROM parentOf WHERE in = scope:devex AND out = scope:devex_chiru);
     IF count($existing1) == 0 THEN
@@ -123,20 +138,35 @@ export default async function runPromotionFlowTest(): Promise<void> {
   console.log("  ✓ Staged draft remembered in memory for 'company/fde/yash'")
 
   console.log("\nStep 4: Creating Promotion Request 1 (fde_bot -> devex)...")
-  const request1 = await createPromotionRequest(db, {
+  const { promotionRequest: request1, created: created1 } = await createPromotionRequest(db, {
     fromScope: "fde_yash",
     toScope: "devex",
     originalDraft: draftText,
     reviewedFact: reviewedFactText,
     authorId: "fde_bot",
     authorType: "agent",
-    workspace: "surrealdb",
+    workspaceId: "surrealdb",
     idempotencyKey: "test-pr-bearer-auth-001"
   })
 
   console.log(`  ✓ Created Promotion Request ID: ${request1.id}`)
+  if (!created1) throw new Error("Expected created to be true on first call.")
   if (request1.status !== "pending") throw new Error("Expected initial status to be pending.")
   if (request1.author.kind !== "agent") throw new Error("Expected author kind to be agent.")
+
+  const { promotionRequest: replay1, created: replayCreated1 } = await createPromotionRequest(db, {
+    fromScope: "fde_yash",
+    toScope: "devex",
+    originalDraft: draftText,
+    reviewedFact: reviewedFactText,
+    authorId: "fde_bot",
+    authorType: "agent",
+    workspaceId: "surrealdb",
+    idempotencyKey: "test-pr-bearer-auth-001"
+  })
+  if (replayCreated1) throw new Error("Expected created to be false on idempotent replay.")
+  if (replay1.id !== request1.id) throw new Error("Expected idempotent replay to return the same request ID.")
+  console.log("  ✓ Verified idempotent replay returned existing request without duplicating.")
 
   console.log("\nStep 5: Querying Pending Queue (includeChildren: true)...")
   const pendingList = await getPendingPromotionRequests(db, "surrealdb", "devex", true)
@@ -176,14 +206,14 @@ export default async function runPromotionFlowTest(): Promise<void> {
   const draft2 = "Discovered that SurrealDB v2 client reconnect jitter prevents thundering herd spikes during cluster leader failover."
   const reviewed2 = "All SurrealDB v2 client connection pools must incorporate exponential backoff with full jitter during reconnects."
 
-  const request2 = await createPromotionRequest(db, {
+  const { promotionRequest: request2 } = await createPromotionRequest(db, {
     fromScope: "fde_yash",
     toScope: "devex",
     originalDraft: draft2,
     reviewedFact: reviewed2,
     authorId: "fde_bot",
     authorType: "agent",
-    workspace: "surrealdb",
+    workspaceId: "surrealdb",
     derivedFromId: request1.id
   })
   console.log(`  ✓ Created Request 2 with derivedFromId pointing to Request 1 (ID: ${request2.id})`)
