@@ -98,7 +98,7 @@
 - [ ] **Basic Scope Service Primitives (`packages/core/src/repos/scope.ts`)**:
   - `createScope(db, workspaceId, name, path, parentScopeId?)`: Clean helper for UI consumption to create a scope and link `parentOf` edge.
   - `getScopeTree(db, workspaceId)`: Returns the hierarchical tree of scopes for the UI Explorer.
-- [ ] **Idempotency Guard**: Handle duplicate `createPromotionRequest` calls gracefully when `idempotencyKey` matches an existing proposal.
+- [x] **Idempotency Guard**: Handle duplicate `createPromotionRequest` calls gracefully when `idempotencyKey` matches an existing proposal (returns `{ promotionRequest, created }` in a single SurrealQL round-trip).
 
 ---
 
@@ -108,6 +108,15 @@
   - Promotion Queue Dashboard (visual diff: `originalDraft` vs `reviewedFact`).
   - 1-click Approval/Rejection executing live backend cross-scope memory migration.
   - Provenance Lineage Badge showing parent `derivedFrom` link.
+
+---
+
+### 🛡️ Deferred Hardening & Security Notes (Post-MVP)
+- [ ] **Idempotency Key Scoping & Payload Verification**: Scope `idempotencyKey` uniqueness per `workspace` / `author` and verify retry payloads (`toScope`, `originalDraft`, `reviewedFact`) match the original request (rejecting mismatches with a conflict error).
+- [ ] **Promotion Ancestor Validation**: Verify in SurrealDB (`parentOf` traversal) that `toScope` is an ancestor of `fromScope` so agents cannot propose promotions into sibling or unrelated scopes.
+- [ ] **Automated Agent Provisioning (`provisionAgent`)**: Automate `createScope` + `createAgent` + `adminMemory.keys.create(...)` in `packages/core/src/services/` so onboarding mints scoped keys without Studio and supports rotation/revocation.
+- [ ] **Remote MCP Transport & Auth**: Add Streamable HTTP transport and per-request authentication to `apps/mcp` for hosted multi-tenant deployments (beyond local `StdioServerTransport`).
+- [ ] **API Auth & Zod Validation (`apps/api`)**: Add authentication middleware and Zod request schemas to `apps/api/src/routes/promotions.ts`.
 
 ---
 
