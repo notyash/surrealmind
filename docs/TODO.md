@@ -117,6 +117,7 @@
 - [ ] **Automated Agent Provisioning (`provisionAgent`)**: Automate `createScope` + `createAgent` + `adminMemory.keys.create(...)` in `packages/core/src/services/` so onboarding mints scoped keys without Studio and supports rotation/revocation.
 - [ ] **Remote MCP Transport & Auth**: Add Streamable HTTP transport and per-request authentication to `apps/mcp` for hosted multi-tenant deployments (beyond local `StdioServerTransport`).
 - [ ] **API Auth & Zod Validation (`apps/api`)**: Add authentication middleware and Zod request schemas to `apps/api/src/routes/promotions.ts`.
+- [ ] **Scope Attribution on `recall_memory` Hits**: Surface which scope each recalled hit came from (if exposed by `@surrealdb/memory`) so agents can tell directly whether a rule is from private vs. parent/shared memory.
 
 ---
 
