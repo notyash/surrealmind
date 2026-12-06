@@ -127,7 +127,7 @@ export default async function runPromotionFlowTest(): Promise<void> {
   })
 
   console.log("\nStep 3: Staging Raw Draft in Leaf Scope (company/fde/yash)...")
-  await db.query(`DELETE promotionRequest WHERE status = 'pending'`)
+  await db.query(`DELETE promotionRequest WHERE status = 'pending' OR idempotencyKey = 'test-pr-bearer-auth-001'`)
   const draftText = "In client pilot deployments, discovered that mobile clients lose session cookies on edge worker domains. Replaced session cookies with Bearer token authentication in the Authorization header to prevent silent auth drops."
   const reviewedFactText = "All mobile and edge API endpoints in SurrealDB must enforce Bearer token authentication in the Authorization header; session cookies are strictly deprecated for mobile clients."
 

@@ -20,7 +20,7 @@ export async function createPromotionRequest(db: Surreal, request: CreatePromoti
 
   const query = `
     LET $existing = IF $idempotencyKey != NONE
-      THEN (SELECT * FROM ONLY type::table($table) WHERE idempotencyKey = $idempotencyKey LIMIT 1 FETCH fromScope, toScope, author, workspace)
+      THEN (SELECT * FROM ONLY type::table($table) WHERE workspace = $workspace AND idempotencyKey = $idempotencyKey LIMIT 1 FETCH fromScope, toScope, author, workspace)
       ELSE NONE
     END;
 
@@ -47,7 +47,7 @@ export async function createPromotionRequest(db: Surreal, request: CreatePromoti
     };
   `
 
-  const results = await db.query<[unknown, CreatePromotionQueryResult | null]>(query, {
+  const results = await db.query<[unknown, unknown, CreatePromotionQueryResult | null]>(query, {
     table: T.promotionRequest,
     fromScope: new RecordId(T.scope, request.fromScope),
     toScope: new RecordId(T.scope, request.toScope),
