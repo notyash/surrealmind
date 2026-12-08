@@ -28,8 +28,8 @@ export interface CreatePromotionRequestDto {
   reviewedFact: string
   authorId: string
   authorType: "user" | "agent"
-  workspace: string
-  idempotencyKey?: string
+  workspaceId: string
+  idempotencyKey?: string | undefined
   derivedFromId?: string | undefined
 }
 

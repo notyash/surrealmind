@@ -66,3 +66,13 @@ Prevents agents from hallucinating or using obsolete patterns when they fail to 
 * **Audit Proof Export:** Generates cryptographic lineage reports for SOC2/ISO compliance proving why an AI agent made an autonomous decision.
 * **Dedicated Cloud Clusters:** Support for enterprise-managed SurrealDB clusters and SAML/SSO integration.
 * **Ephemeral In-Memory CI/CD Test Harness:** Automated GitHub Actions pipeline running integration tests against local ephemeral SurrealDB and mocked Spectron instances for external open-source contributors without exposing production cloud credentials.
+
+---
+
+## 6. Automated Multi-Source Capture (GitHub PRs & Slack)
+
+* **GitHub Actions PR Decision Extractor:**
+  - Triggered on PR merge when either a PR label (e.g. `decision` / `architecture`), a PR template section (`## Architectural Decision`), or an LLM diff classifier detects a policy/API/schema change.
+  - Extracts the PR rationale (*"the Why"*) + distilled rule (*"the What"*) and calls `POST /promotions` on `apps/api` with `x-idempotency-key: github-pr-<number>`.
+* **Deliberate Slack Thread Capture:**
+  - Instead of noisy passive scraping, teams use an explicit Slack slash command (e.g. `/surrealmind propose`) or a gated reaction (`:brain:` from an authorized lead) on a thread to summarize and stage a pending promotion request via `apps/api`.

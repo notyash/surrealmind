@@ -98,7 +98,7 @@
 - [ ] **Basic Scope Service Primitives (`packages/core/src/repos/scope.ts`)**:
   - `createScope(db, workspaceId, name, path, parentScopeId?)`: Clean helper for UI consumption to create a scope and link `parentOf` edge.
   - `getScopeTree(db, workspaceId)`: Returns the hierarchical tree of scopes for the UI Explorer.
-- [ ] **Idempotency Guard**: Handle duplicate `createPromotionRequest` calls gracefully when `idempotencyKey` matches an existing proposal.
+- [x] **Idempotency Guard**: Handle duplicate `createPromotionRequest` calls gracefully when `idempotencyKey` matches an existing proposal (returns `{ promotionRequest, created }` in a single SurrealQL round-trip).
 
 ---
 
@@ -108,6 +108,16 @@
   - Promotion Queue Dashboard (visual diff: `originalDraft` vs `reviewedFact`).
   - 1-click Approval/Rejection executing live backend cross-scope memory migration.
   - Provenance Lineage Badge showing parent `derivedFrom` link.
+
+---
+
+### 🛡️ Deferred Hardening & Security Notes (Post-MVP)
+- [ ] **Idempotency Payload Verification (`payloadHash`)**: Hash retry payloads (`toScope`, `originalDraft`, `reviewedFact`) and reject with a conflict error if an `idempotencyKey` is reused with different parameters (workspace scoping is already enforced).
+- [ ] **Read-Access Scope Filtering (`list_scopes` & `propose_promotion`)**: Filter `list_scopes` and validate `toScope` in `propose_promotion` against the scopes the agent actually has read access to (e.g. via `ctx.memory.scopes.list()`), rather than all scopes in the workspace.
+- [ ] **Automated Agent Provisioning (`provisionAgent`)**: Automate `createScope` + `createAgent` + `adminMemory.keys.create(...)` in `packages/core/src/services/` so onboarding mints scoped keys without Studio and supports rotation/revocation.
+- [ ] **Remote MCP Transport & Auth**: Add Streamable HTTP transport and per-request authentication to `apps/mcp` for hosted multi-tenant deployments (beyond local `StdioServerTransport`).
+- [ ] **API Auth & Zod Validation (`apps/api`)**: Add authentication middleware and Zod request schemas to `apps/api/src/routes/promotions.ts`.
+- [ ] **Scope Attribution on `recall_memory` Hits**: Surface which scope each recalled hit came from (if exposed by `@surrealdb/memory`) so agents can tell directly whether a rule is from private vs. parent/shared memory.
 
 ---
 

@@ -3,43 +3,72 @@ import { T } from "./_tables.js"
 import { toPromotionRequestDto, type CreatePromotionRequestDto, type PromotionRequestDto } from "../dto/promotionRequest.js"
 import type { HydratedPromotionRequestRecord, PromotionStatus } from "../models/promotionRequest.js"
 
-export async function createPromotionRequest(db: Surreal, request: CreatePromotionRequestDto): Promise<PromotionRequestDto> {
+export interface CreatePromotionRequestResult {
+  promotionRequest: PromotionRequestDto
+  created: boolean
+}
+
+interface CreatePromotionQueryResult {
+  record: HydratedPromotionRequestRecord | null
+  created: boolean
+}
+
+export async function createPromotionRequest(db: Surreal, request: CreatePromotionRequestDto): Promise<CreatePromotionRequestResult> {
   const authorId = request.authorType === "agent"
     ? new RecordId(T.agent, request.authorId)
     : new RecordId(T.user, request.authorId)
 
   const query = `
-    SELECT * FROM ONLY (
-      CREATE ONLY type::table($table) CONTENT {
-        fromScope: $fromScope,
-        toScope: $toScope,
-        originalDraft: $originalDraft,
-        reviewedFact: $reviewedFact,
-        author: $author,
-        workspace: $workspace
-      } RETURN AFTER
-    ) FETCH fromScope, toScope, author, workspace
+    LET $existing = IF $idempotencyKey != NONE
+      THEN (SELECT * FROM ONLY type::table($table) WHERE workspace = $workspace AND idempotencyKey = $idempotencyKey LIMIT 1 FETCH fromScope, toScope, author, workspace)
+      ELSE NONE
+    END;
+
+    LET $created = IF $existing == NONE
+      THEN (
+        SELECT * FROM ONLY (
+          CREATE ONLY type::table($table) CONTENT {
+            fromScope: $fromScope,
+            toScope: $toScope,
+            originalDraft: $originalDraft,
+            reviewedFact: $reviewedFact,
+            author: $author,
+            workspace: $workspace,
+            idempotencyKey: $idempotencyKey
+          } RETURN AFTER
+        ) FETCH fromScope, toScope, author, workspace
+      )
+      ELSE NONE
+    END;
+
+    {
+      record: IF $existing != NONE THEN $existing ELSE $created END,
+      created: $existing == NONE
+    };
   `
 
-  const [promotionRequest] = await db.query<[HydratedPromotionRequestRecord | null]>(query, {
+  const results = await db.query<[unknown, unknown, CreatePromotionQueryResult | null]>(query, {
     table: T.promotionRequest,
     fromScope: new RecordId(T.scope, request.fromScope),
     toScope: new RecordId(T.scope, request.toScope),
     originalDraft: request.originalDraft,
     reviewedFact: request.reviewedFact,
     author: authorId,
-    workspace: new RecordId(T.workspace, request.workspace)
+    workspace: new RecordId(T.workspace, request.workspaceId),
+    idempotencyKey: request.idempotencyKey ?? undefined
   })
 
-  if (!promotionRequest) {
-    throw new Error("Failed to create promotion request")
+  const queryResult = results[results.length - 1] as CreatePromotionQueryResult | null
+  if (!queryResult?.record) throw new Error("Failed to create promotion request")
+
+  if (queryResult.created && request.derivedFromId) {
+    await createDerivedFromEdge(db, String(queryResult.record.id.id), request.derivedFromId)
   }
 
-  if (request.derivedFromId) {
-    await createDerivedFromEdge(db, String(promotionRequest.id.id), request.derivedFromId)
+  return {
+    promotionRequest: toPromotionRequestDto(queryResult.record, request.derivedFromId),
+    created: queryResult.created
   }
-
-  return toPromotionRequestDto(promotionRequest, request.derivedFromId)
 }
 
 export async function fetchPromotionRequest(db: Surreal, requestId: string): Promise<PromotionRequestDto | null> {
@@ -52,23 +81,26 @@ export async function fetchPromotionRequest(db: Surreal, requestId: string): Pro
   return toPromotionRequestDto(promotionRequest)
 }
 
-export async function getPendingPromotionRequests(db: Surreal, workspaceId: string, toScopeId: string, includeChildren: boolean = false): Promise<PromotionRequestDto[]> {
-  const scopeCondition = includeChildren
-    ? "toScope IN $toScopeId.{..+collect+inclusive}->parentOf->scope"
-    : "toScope = $toScopeId"
+export async function getPendingPromotionRequests(db: Surreal, workspaceId: string, toScopeId?: string | undefined, includeChildren: boolean = false): Promise<PromotionRequestDto[]> {
+  const scopeFilter = !toScopeId
+    ? ""
+    : includeChildren
+      ? "AND toScope IN $toScopeId.{..+collect+inclusive}->parentOf->scope"
+      : "AND toScope = $toScopeId"
 
   const query = `
     SELECT * FROM type::table($table)
     WHERE workspace = $workspace
       AND status = "pending"
-      AND ${scopeCondition}
+      ${scopeFilter}
+    ORDER BY requestedAt DESC
     FETCH fromScope, toScope, author, workspace
   `
 
   const [promotionRequests] = await db.query<[HydratedPromotionRequestRecord[]]>(query, {
     table: T.promotionRequest,
     workspace: new RecordId(T.workspace, workspaceId),
-    toScopeId: new RecordId(T.scope, toScopeId)
+    toScopeId: toScopeId ? new RecordId(T.scope, toScopeId) : undefined
   })
 
   return (promotionRequests ?? []).map((req) => toPromotionRequestDto(req))
