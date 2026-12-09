@@ -35,8 +35,8 @@ promotionsRouter.post("/", async (c) => {
   const body = await c.req.json<CreatePromotionRequestDto>().catch(() => null)
   const idempotencyKey = c.req.header("x-idempotency-key") || body?.idempotencyKey
 
-  if (!body || !body.fromScope || !body.toScope || !body.originalDraft || !body.reviewedFact) {
-    return c.json({ error: "Missing required fields (fromScope, toScope, originalDraft, reviewedFact)" }, 400)
+  if (!body || !body.fromScope || !body.toScope || !body.reviewedFact) {
+    return c.json({ error: "Missing required fields (fromScope, toScope, reviewedFact)" }, 400)
   }
 
   let db: Surreal | null = null
@@ -48,7 +48,7 @@ promotionsRouter.post("/", async (c) => {
     const { promotionRequest: promotion, created } = await createPromotionRequest(db, {
       fromScope: body.fromScope.replace("scope:", ""),
       toScope: body.toScope.replace("scope:", ""),
-      originalDraft: body.originalDraft,
+      originalDraft: body.originalDraft?.trim() || undefined,
       reviewedFact: body.reviewedFact,
       authorId: cleanAuthorId,
       authorType: isAgent ? "agent" : "user",
