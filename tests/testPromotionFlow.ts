@@ -84,11 +84,10 @@ export default async function runPromotionFlowTest(): Promise<void> {
       workspace = workspace:surrealdb;
 
     UPSERT agent:fde_bot SET
-      name = 'FDE Integration Agent',
+      name = 'FDE Agent',
       workspace = workspace:surrealdb,
       owner = user:yash,
-      scope = scope:fde_yash,
-      model = 'claude-3-5-sonnet';
+      scope = scope:fde_yash;
 
     LET $existing0a = (SELECT id FROM parentOf WHERE in = scope:company AND out = scope:devex);
     IF count($existing0a) == 0 THEN
