@@ -1,88 +1,67 @@
-import { createFileRoute } from '@tanstack/react-router'
-import * as React from 'react'
+import { Link, createFileRoute } from "@tanstack/react-router"
+import * as React from "react"
+import { ArrowRight, GitPullRequest, Layers, ShieldCheck } from "lucide-react"
 
-export const Route = createFileRoute('/')({
-  component: MinimalPlaceholder,
+export const Route = createFileRoute("/")({
+  component: HomePage
 })
 
-function MinimalPlaceholder() {
+function HomePage() {
   return (
-    <div className="max-w-4xl mx-auto px-6 py-16 space-y-12">
-      {/* Hero */}
-      <div className="space-y-4">
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950">
-          SurrealMind
+    <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 py-16 sm:py-24 space-y-16">
+      <section className="space-y-6 max-w-2xl">
+        <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          SurrealDB + @surrealdb/memory Governance Hub
+        </div>
+        <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.12]">
+          Human-in-the-loop memory for autonomous agents.
         </h1>
-        <p className="text-lg text-zinc-600 max-w-2xl leading-relaxed">
-          The "Git Pull Request & Review System" for enterprise AI memory. Built on SurrealDB v2 and Cloudflare Workers.
+        <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
+          Separate unverified agent drafts from shared company truth. Coding agents propose rules via MCP; team leads review diffs and promote verified knowledge with full provenance.
         </p>
-        <div className="inline-flex items-center gap-2 text-xs text-zinc-500 bg-zinc-100 border border-zinc-200 px-3 py-1.5 rounded-md font-mono">
-          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-          Backend & Edge API: Live • Pilot Web Dashboard: Deploying
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <Link
+            to="/dashboard"
+            className="ui-press inline-flex items-center gap-2 rounded-lg bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 px-4 py-2.5 text-sm font-medium hover:bg-zinc-800 dark:hover:bg-zinc-200"
+          >
+            Open Dashboard
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-      </div>
+      </section>
 
-      {/* How it Works */}
-      <div className="border-t border-zinc-200 pt-8 space-y-6">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
-          How It Works
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <div className="space-y-2">
-            <div className="text-sm font-semibold text-zinc-900">1. Draft in Leaf Scopes</div>
-            <p className="text-xs text-zinc-600 leading-relaxed">
-              Autonomous coding agents (Cursor, Claude Code) make architectural decisions in private sandboxes without polluting shared memory.
-            </p>
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-5 border-t border-zinc-200 dark:border-zinc-800 pt-10">
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 space-y-2.5">
+          <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200">
+            <Layers className="h-4 w-4" />
           </div>
-          <div className="space-y-2">
-            <div className="text-sm font-semibold text-zinc-900">2. Propose with Context</div>
-            <p className="text-xs text-zinc-600 leading-relaxed">
-              Decisions are staged via Cloudflare Edge API, preserving the raw technical rationale alongside the distilled rule.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <div className="text-sm font-semibold text-zinc-900">3. Governed Promotion</div>
-            <p className="text-xs text-zinc-600 leading-relaxed">
-              Leads review and promote verified facts into company-wide memory with cryptographic multi-hop graph lineage.
-            </p>
-          </div>
+          <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">Scoped Isolation</h2>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            Agents draft privately inside leaf scopes (`company/fde/yash`) using least-privilege keys and inherit parent rules without cross-agent leaks.
+          </p>
         </div>
-      </div>
 
-      {/* Verification & Links */}
-      <div className="border-t border-zinc-200 pt-8 space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
-          Project Status & Artifacts
-        </h2>
-        <div className="border border-zinc-200 rounded-lg p-5 space-y-3 bg-zinc-50/50">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-zinc-900">Cloudflare Edge Health Check</span>
-            <a
-              href="https://surrealmind-api.yashdahapute7.workers.dev/health"
-              target="_blank"
-              rel="noreferrer"
-              className="text-emerald-700 hover:underline font-mono"
-            >
-              surrealmind-api.yashdahapute7.workers.dev/health ↗
-            </a>
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 space-y-2.5">
+          <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200">
+            <GitPullRequest className="h-4 w-4" />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-zinc-900">GitHub Repository</span>
-            <a
-              href="https://github.com/notyash/surrealmind"
-              target="_blank"
-              rel="noreferrer"
-              className="text-zinc-700 hover:underline font-mono"
-            >
-              github.com/notyash/surrealmind ↗
-            </a>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-zinc-900">License</span>
-            <span className="font-mono text-zinc-600">FSL-1.1-Apache-2.0</span>
-          </div>
+          <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">Side-by-Side Promotion</h2>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            Agents stage proposals with the original context alongside a clean distilled rule — backed by workspace-scoped idempotency.
+          </p>
         </div>
-      </div>
+
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 space-y-2.5">
+          <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200">
+            <ShieldCheck className="h-4 w-4" />
+          </div>
+          <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">Lineage & Retirement</h2>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            Promoting migrates verified facts to the target scope with provenance labels, retires raw draft chunks, and preserves `derivedFrom` links.
+          </p>
+        </div>
+      </section>
     </div>
   )
 }

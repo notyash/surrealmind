@@ -1,30 +1,29 @@
 @import 'tailwindcss' source('../');
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+  :root {
+    --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
   }
-}
 
-@layer base {
   html {
     color-scheme: light dark;
   }
 
   * {
-    @apply border-gray-200 dark:border-gray-800;
+    @apply border-zinc-200 dark:border-zinc-800;
   }
 
   html,
   body {
-    @apply text-gray-900 bg-gray-50 dark:bg-gray-950 dark:text-gray-200;
+    @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased;
   }
+}
 
-  .using-mouse * {
-    outline: none !important;
-  }
+.ui-press {
+  transition: transform 140ms var(--ease-out-quint), background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.ui-press:active:not(:disabled) {
+  transform: scale(0.97);
 }

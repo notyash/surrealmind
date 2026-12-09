@@ -1,79 +1,130 @@
 /// <reference types="vite/client" />
-import {
-  HeadContent,
-  Link,
-  Scripts,
-  createRootRoute,
-} from '@tanstack/react-router'
-import * as React from 'react'
-import { DefaultCatchBoundary } from '~/components/DefaultCatchBoundary'
-import { NotFound } from '~/components/NotFound'
-import appCss from '~/styles/app.css?url'
+import { HeadContent, Link, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import * as React from "react"
+import { ThemeProvider, useTheme } from "next-themes"
+import { Toaster } from "sonner"
+import { Home, LayoutDashboard, Moon, Sun, BrainCircuit } from "lucide-react"
+import clsx from "clsx"
+import { DefaultCatchBoundary } from "~/components/DefaultCatchBoundary"
+import { NotFound } from "~/components/NotFound"
+import appCss from "~/styles/app.css?url"
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'SurrealMind' },
-      { name: 'description', content: 'Governed memory hub for autonomous AI agents on SurrealDB v2.' }
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "SurrealMind — Governed Agent Memory" },
+      { name: "description", content: "Human-in-the-loop governance and scoped memory hub on SurrealDB." }
     ],
     links: [
-      { rel: 'stylesheet', href: appCss }
+      { rel: "stylesheet", href: appCss }
     ]
   }),
   errorComponent: DefaultCatchBoundary,
   notFoundComponent: () => <NotFound />,
-  shellComponent: RootDocument,
+  shellComponent: RootDocument
 })
 
-function RootDocument({ children }: { children: React.ReactNode }) {
+function ThemeToggleButton() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const [mounted, setMounted] = React.useState(false)
+
+  React.useEffect(() => setMounted(true), [])
+
+  const isDark = mounted && resolvedTheme === "dark"
+
   return (
-    <html lang="en">
+    <button
+      type="button"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label="Toggle color theme"
+      className="ui-press inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-950 dark:hover:text-white cursor-pointer"
+    >
+      {mounted ? (isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />) : <span className="h-4 w-4" />}
+    </button>
+  )
+}
+
+function TopNavbar() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+
+  return (
+    <header className="sticky top-0 z-30 h-13 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md">
+      <div className="h-full max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-6">
+          <Link to="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950">
+              <BrainCircuit className="h-3.5 w-3.5" />
+            </span>
+            SurrealMind
+          </Link>
+
+          <nav className="flex items-center gap-1">
+            <Link
+              to="/"
+              className={clsx(
+                "ui-press inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium",
+                pathname === "/"
+                  ? "bg-zinc-100 dark:bg-zinc-800/80 text-zinc-950 dark:text-white"
+                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100/60 dark:hover:bg-zinc-900"
+              )}
+            >
+              <Home className="h-3.5 w-3.5" />
+              Home
+            </Link>
+            <Link
+              to="/dashboard"
+              className={clsx(
+                "ui-press inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium",
+                pathname.startsWith("/dashboard")
+                  ? "bg-zinc-100 dark:bg-zinc-800/80 text-zinc-950 dark:text-white"
+                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100/60 dark:hover:bg-zinc-900"
+              )}
+            >
+              <LayoutDashboard className="h-3.5 w-3.5" />
+              Dashboard
+            </Link>
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <ThemeToggleButton />
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function RootDocument({ children }: { children: React.ReactNode }) {
+  const [queryClient] = React.useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 60_000,
+            refetchOnWindowFocus: true
+          }
+        }
+      })
+  )
+
+  return (
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-white text-zinc-900 flex flex-col font-sans antialiased">
-        <header className="border-b border-zinc-200 bg-white">
-          <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Link to="/" className="text-base font-bold tracking-tight text-zinc-950">
-                SurrealMind
-              </Link>
-              <span className="text-[11px] bg-zinc-100 text-zinc-600 border border-zinc-200 px-2 py-0.5 rounded font-medium">
-                BUILD 2036
-              </span>
-            </div>
-            <div className="flex items-center gap-5 text-sm">
-              <a
-                href="https://surrealmind-api.yashdahapute7.workers.dev/health"
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-zinc-600 hover:text-zinc-950 flex items-center gap-1.5 transition"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                Edge API
-              </a>
-              <a
-                href="https://github.com/notyash/surrealmind"
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-zinc-600 hover:text-zinc-950 transition"
-              >
-                GitHub ↗
-              </a>
-            </div>
-          </div>
-        </header>
-
-        <main className="flex-1">
-          {children}
-        </main>
-
-        <footer className="border-t border-zinc-100 py-6 text-center text-xs text-zinc-400">
-          SurrealMind • Built for TiE Global Summit 2026 Indore & Hack2Skill • FSL-1.1-Apache-2.0
-        </footer>
-
+      <body className="min-h-screen flex flex-col font-sans">
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+            <TopNavbar />
+            <main className="flex-1 flex flex-col">
+              {children}
+            </main>
+            <Toaster position="bottom-right" richColors closeButton />
+          </ThemeProvider>
+        </QueryClientProvider>
         <Scripts />
       </body>
     </html>
