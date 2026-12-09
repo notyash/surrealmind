@@ -10,8 +10,7 @@ export async function createAgent(db: Surreal, input: CreateAgentDto): Promise<H
         name: $name,
         workspace: $workspace,
         owner: $owner,
-        scope: $scope,
-        model: IF $model != NONE THEN $model ELSE NONE END
+        scope: $scope
       } RETURN AFTER
     ) FETCH workspace, scope
   `
@@ -21,8 +20,7 @@ export async function createAgent(db: Surreal, input: CreateAgentDto): Promise<H
     name: input.name,
     workspace: new RecordId(T.workspace, input.workspaceId),
     owner: new RecordId(T.user, input.ownerId),
-    scope: new RecordId(T.scope, input.scopeId),
-    model: input.model ?? undefined
+    scope: new RecordId(T.scope, input.scopeId)
   })
 
   if (!agent) throw new Error("Failed to create agent")
@@ -34,4 +32,21 @@ export async function fetchAgent(db: Surreal, agentId: string): Promise<Hydrated
   const [agent] = await db.query<[HydratedAgentRecord | null]>(query, { id: new RecordId(T.agent, agentId) })
   if (!agent) return null
   return toHydratedAgentDto(agent)
+}
+
+export async function getWorkspaceAgents(db: Surreal, workspaceId: string): Promise<HydratedAgentDto[]> {
+  const query = `
+    SELECT * FROM type::table($table)
+    WHERE workspace = $workspace
+      AND tombstonedAt = NONE
+    ORDER BY name ASC
+    FETCH workspace, scope
+  `
+
+  const [agents] = await db.query<[HydratedAgentRecord[]]>(query, {
+    table: T.agent,
+    workspace: new RecordId(T.workspace, workspaceId)
+  })
+
+  return (agents ?? []).map((row) => toHydratedAgentDto(row))
 }

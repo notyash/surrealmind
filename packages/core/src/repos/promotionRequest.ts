@@ -51,7 +51,7 @@ export async function createPromotionRequest(db: Surreal, request: CreatePromoti
     table: T.promotionRequest,
     fromScope: new RecordId(T.scope, request.fromScope),
     toScope: new RecordId(T.scope, request.toScope),
-    originalDraft: request.originalDraft,
+    originalDraft: request.originalDraft ?? undefined,
     reviewedFact: request.reviewedFact,
     author: authorId,
     workspace: new RecordId(T.workspace, request.workspaceId),
@@ -101,6 +101,25 @@ export async function getPendingPromotionRequests(db: Surreal, workspaceId: stri
     table: T.promotionRequest,
     workspace: new RecordId(T.workspace, workspaceId),
     toScopeId: toScopeId ? new RecordId(T.scope, toScopeId) : undefined
+  })
+
+  return (promotionRequests ?? []).map((req) => toPromotionRequestDto(req))
+}
+
+export async function getPromotionHistory(db: Surreal, workspaceId: string, limit: number = 25): Promise<PromotionRequestDto[]> {
+  const query = `
+    SELECT * FROM type::table($table)
+    WHERE workspace = $workspace
+      AND status != "pending"
+    ORDER BY reviewedAt DESC, requestedAt DESC
+    LIMIT $limit
+    FETCH fromScope, toScope, author, workspace
+  `
+
+  const [promotionRequests] = await db.query<[HydratedPromotionRequestRecord[]]>(query, {
+    table: T.promotionRequest,
+    workspace: new RecordId(T.workspace, workspaceId),
+    limit
   })
 
   return (promotionRequests ?? []).map((req) => toPromotionRequestDto(req))

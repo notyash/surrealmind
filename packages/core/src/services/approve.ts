@@ -1,6 +1,7 @@
 import { Surreal } from "surrealdb"
 import type { PromotionRequestDto } from "../dto/promotionRequest.js"
 import { createDerivedFromEdge, fetchPromotionRequest, updatePromotionStatus } from "../repos/promotionRequest.js"
+import { retireMatchingMemoryDrafts } from "../repos/memoryDraft.js"
 import { whoAmI } from "./memorySetup.js"
 import { Provenance } from "../utils/provenance.js"
 import { withRetry } from "../utils/retry.js"
@@ -26,7 +27,16 @@ export async function approvePromotionRequest(db: Surreal, requestId: string, re
     labels
   }))
 
-  await withRetry(() => adminMemory.forget(request.originalDraft, { purge: true }))
+  if (request.originalDraft) {
+    const draftText = request.originalDraft
+    await withRetry(() => adminMemory.forget(draftText, { purge: true }))
+    await retireMatchingMemoryDrafts(db, {
+      workspaceId: request.workspace.id,
+      fromScopeId: request.fromScope.id,
+      rawText: draftText,
+      promotedRequestId: request.id
+    })
+  }
 
   const updatedRequest = await updatePromotionStatus(db, request.id, "approved", reviewerId)
   if (!updatedRequest) throw new Error("Failed to update promotion status.")

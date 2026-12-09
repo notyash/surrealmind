@@ -11,7 +11,7 @@ export interface PromotionRequestDto {
   toScope: ScopeDto
   author: UserDto | AgentDto
   workspace: WorkspaceDto
-  originalDraft: string
+  originalDraft?: string | undefined
   reviewedFact: string
   status: PromotionStatus
   requestedAt: string
@@ -24,7 +24,7 @@ export interface PromotionRequestDto {
 export interface CreatePromotionRequestDto {
   fromScope: string
   toScope: string
-  originalDraft: string
+  originalDraft?: string | undefined
   reviewedFact: string
   authorId: string
   authorType: "user" | "agent"
@@ -41,7 +41,7 @@ export interface PromotionResult {
 }
 
 function isAgentRecord(author: HydratedPromotionRequestRecord["author"]): author is AgentRecord {
-  return "owner" in author
+  return "scope" in author
 }
 
 export function toPromotionRequestDto(r: HydratedPromotionRequestRecord, derivedFromId?: string): PromotionRequestDto {
@@ -53,7 +53,7 @@ export function toPromotionRequestDto(r: HydratedPromotionRequestRecord, derived
     toScope: toScopeDto(r.toScope),
     author: authorDto,
     workspace: toWorkspaceDto(r.workspace),
-    originalDraft: r.originalDraft,
+    originalDraft: r.originalDraft ?? undefined,
     reviewedFact: r.reviewedFact,
     status: r.status,
     requestedAt: r.requestedAt instanceof Date ? r.requestedAt.toISOString() : String(r.requestedAt),

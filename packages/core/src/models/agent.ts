@@ -8,7 +8,6 @@ export interface AgentRecord {
   workspace: RecordId<"workspace">
   owner: RecordId<"user">
   scope: RecordId<"scope">
-  model?: string
   createdAt: Date
   tombstonedAt?: Date | null
 }
