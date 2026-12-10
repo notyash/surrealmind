@@ -12,7 +12,7 @@ export function registerMemoryTools(server: McpServer, ctx: AgentContext): void 
   server.registerTool(
     "save_draft",
     {
-      description: "Save a technical decision, rule, or architectural note into this agent's private draft scope.",
+      description: "Save a note, preference, schedule, team update, technical decision, or rule into this agent's private draft scope so it is remembered later and can be proposed for promotion.",
       inputSchema: {
         text: z.string().trim().min(1).describe("The decision or context to save as a private draft."),
         labels: z.array(z.string()).optional().describe("Optional key=value metadata labels.")
@@ -55,7 +55,7 @@ export function registerMemoryTools(server: McpServer, ctx: AgentContext): void 
   server.registerTool(
     "recall_memory",
     {
-      description: "Search and recall verified memories from this agent's scope and optionally parent scopes.",
+      description: "Search and recall verified memories from this agent's granted scopes (private scope and shared workspace/team scopes).",
       inputSchema: {
         query: z.string().trim().min(1).describe("Natural-language search query."),
         strictOnly: z.boolean().optional().describe("Only search this agent's private scope without inheriting parent scopes (default: false)."),
@@ -67,16 +67,16 @@ export function registerMemoryTools(server: McpServer, ctx: AgentContext): void 
     },
     async ({ query, strictOnly, limit }) => {
       try {
-        const scopeView = strictOnly ? "strict" : "merged"
+        const lens = strictOnly ? ctx.agent.scope.path : (ctx.readScopes.length > 0 ? ctx.readScopes : undefined)
         const result = await ctx.memory.recall(query, {
-          lens: ctx.agent.scope.path,
-          scopeView,
+          lens,
+          scopeView: "strict",
           k: limit ?? 8
         })
 
         if (!result.hits || result.hits.length === 0) {
           return {
-            content: [{ type: "text", text: `No memories found in '${ctx.agent.scope.path}' (${scopeView}).` }]
+            content: [{ type: "text", text: `No memories found in '${ctx.agent.scope.path}' (${strictOnly ? "strict" : "granted"}).` }]
           }
         }
 

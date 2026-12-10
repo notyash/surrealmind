@@ -8,10 +8,15 @@ import { registerPromotionTools } from "./tools/promotion.js"
 async function main(): Promise<void> {
   const ctx = await initAgentContext()
 
-  const server = new McpServer({
-    name: "surrealmind",
-    version: "1.0.0"
-  })
+  const server = new McpServer(
+    {
+      name: "surrealmind",
+      version: "1.0.0"
+    },
+    {
+      instructions: `Connected to SurrealMind workspace memory (agent '${ctx.agent.id}', scope '${ctx.agent.scope.path}'). Use these tools when recalling or saving private/team workspace notes and when proposing knowledge promotions to shared scopes.`
+    }
+  )
 
   registerMemoryTools(server, ctx)
   registerPromotionTools(server, ctx)

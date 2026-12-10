@@ -7,6 +7,7 @@ export interface AgentContext {
   db: Surreal
   memory: AgentMemory
   agent: HydratedAgentDto
+  readScopes: string[]
 }
 
 export async function initAgentContext(): Promise<AgentContext> {
@@ -18,5 +19,7 @@ export async function initAgentContext(): Promise<AgentContext> {
   if (!agent || agent.isTombstoned) throw new Error(`Agent not found or tombstoned: ${agentId}`)
 
   const memory = createMemoryClient(memoryKey)
-  return { db, memory, agent }
+  const identity = await memory.whoami()
+  const readScopes = identity.effectiveGrants?.["memory:read"] ?? [agent.scope.path]
+  return { db, memory, agent, readScopes }
 }
