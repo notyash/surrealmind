@@ -133,17 +133,14 @@ function DashboardPage() {
   const [rejectTarget, setRejectTarget] = React.useState<PromotionRequestDto | null>(null)
   const [rejectionReason, setRejectionReason] = React.useState<string>("")
 
-  // Scope tree expand/collapse & active focus state
-  const [expandedPaths, setExpandedPaths] = React.useState<Set<string>>(
-    () => new Set(["company", "company/engineering", "company/devex", "company/fde"])
-  )
+  // Scope tree expand/collapse & active focus state (collapsed by default)
+  const [expandedPaths, setExpandedPaths] = React.useState<Set<string>>(() => new Set())
   const [focusedScopePath, setFocusedScopePath] = React.useState<string | null>(null)
 
   // Connect Agent dialog state
   const [connectTargetScope, setConnectTargetScope] = React.useState<ScopeDto | null>(null)
   const [newAgentName, setNewAgentName] = React.useState<string>("")
   const [newAgentOwner, setNewAgentOwner] = React.useState<string>("yash")
-  const [newChildScopeSlug, setNewChildScopeSlug] = React.useState<string>("")
   const [provisionedResult, setProvisionedResult] = React.useState<ConnectAgentResponse | null>(null)
   const [copiedField, setCopiedField] = React.useState<"key" | "config" | null>(null)
 
@@ -198,10 +195,6 @@ function DashboardPage() {
   // Keep selected drafts scope valid
   React.useEffect(() => {
     if (state.scopes.length === 0) return
-    setExpandedPaths((prev) => {
-      if (prev.size > 0) return prev
-      return new Set(state.scopes.map((s) => s.path))
-    })
     if (!state.scopes.some((s) => s.path === draftsScopePath)) {
       const fdeYash = state.scopes.find((s) => s.path === "company/fde/yash")
       setDraftsScopePath(fdeYash?.path ?? state.scopes[0]?.path ?? "company")
@@ -382,8 +375,7 @@ function DashboardPage() {
           workspaceId: state.activeWorkspaceId,
           scopeId: connectTargetScope.id,
           ownerId: newAgentOwner,
-          name: newAgentName,
-          newChildSlug: newChildScopeSlug.trim() || undefined
+          name: newAgentName
         }
       })
     },
@@ -415,7 +407,6 @@ function DashboardPage() {
     setConnectTargetScope(scope)
     setProvisionedResult(null)
     setCopiedField(null)
-    setNewChildScopeSlug("")
     setNewAgentName("")
     setNewAgentOwner(matchingUser?.id ?? state.users[0]?.id ?? "yash")
   }
@@ -1492,21 +1483,8 @@ function DashboardPage() {
                     required
                     value={newAgentName}
                     onChange={(e) => setNewAgentName(e.target.value)}
-                    placeholder="e.g. Chiru DevEx Agent"
+                    placeholder="e.g. Chiru's DevEx agent"
                     className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-400"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                    New Child Sub-Scope Slug <span className="text-zinc-400 font-normal">(optional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={newChildScopeSlug}
-                    onChange={(e) => setNewChildScopeSlug(e.target.value)}
-                    placeholder={`Leave blank for ${connectTargetScope?.path ?? ""}, or enter slug`}
-                    className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-400"
                   />
                 </div>
 

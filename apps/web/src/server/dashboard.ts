@@ -252,15 +252,16 @@ export const connectAgentToScope = createServerFn({ method: "POST" })
         [`surrealmind-${serverSlug}`]: {
           command: "wsl",
           args: [
-            "bash",
-            "-lic",
-            "cd /projects/surrealmind && npx --workspace=apps/mcp tsx src/index.ts"
+            "/bin/sh",
+            "-c",
+            "cd /projects/surrealmind && exec /home/yash/.nvm/versions/node/v24.14.0/bin/node /projects/surrealmind/node_modules/.bin/tsx /projects/surrealmind/apps/mcp/src/index.ts"
           ],
           env: {
             SURREALMIND_AGENT_ID: provisioned.agent.id,
             AGENT_MEMORY_KEY: provisioned.apiKey,
             ...(process.env.SURREAL_MEMORY_ENDPOINT ? { SURREAL_MEMORY_ENDPOINT: process.env.SURREAL_MEMORY_ENDPOINT } : {}),
-            ...(process.env.SURREAL_MEMORY_CONTEXT ? { SURREAL_MEMORY_CONTEXT: process.env.SURREAL_MEMORY_CONTEXT } : {})
+            ...(process.env.SURREAL_MEMORY_CONTEXT ? { SURREAL_MEMORY_CONTEXT: process.env.SURREAL_MEMORY_CONTEXT } : {}),
+            WSLENV: "SURREALMIND_AGENT_ID/u:AGENT_MEMORY_KEY/u:SURREAL_MEMORY_ENDPOINT/u:SURREAL_MEMORY_CONTEXT/u"
           }
         }
       }
