@@ -1,7 +1,6 @@
 export * from "./utils/config.js"
 export * from "./utils/surrealdb.js"
 export * from "./utils/provenance.js"
-export * from "./utils/retry.js"
 
 export * from "./models/promotionRequest.js"
 export * from "./models/memoryDraft.js"

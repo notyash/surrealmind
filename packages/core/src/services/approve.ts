@@ -2,12 +2,11 @@ import { Surreal } from "surrealdb"
 import type { PromotionRequestDto } from "../dto/promotionRequest.js"
 import { createDerivedFromEdge, fetchPromotionRequest, updatePromotionStatus } from "../repos/promotionRequest.js"
 import { retireMatchingMemoryDrafts } from "../repos/memoryDraft.js"
-import { whoAmI } from "./memorySetup.js"
+import { createMemoryClient } from "./memorySetup.js"
 import { Provenance } from "../utils/provenance.js"
-import { withRetry } from "../utils/retry.js"
 
 export async function approvePromotionRequest(db: Surreal, requestId: string, reviewerId: string): Promise<PromotionRequestDto> {
-  const { memory: adminMemory } = await whoAmI("ADMIN_KEY")
+  const adminMemory = createMemoryClient()
   const request = await fetchPromotionRequest(db, requestId)
   if (!request || request.status !== "pending") throw new Error("This request cannot be promoted.")
 
@@ -22,14 +21,14 @@ export async function approvePromotionRequest(db: Surreal, requestId: string, re
     derivedFromId: request.derivedFromId ?? undefined
   })
 
-  await withRetry(() => adminMemory.remember(request.reviewedFact, {
+  await adminMemory.remember(request.reviewedFact, {
     scopes: request.toScope.path,
     labels
-  }))
+  })
 
   if (request.originalDraft) {
     const draftText = request.originalDraft
-    await withRetry(() => adminMemory.forget(draftText, { purge: true }))
+    await adminMemory.forget(draftText, { purge: true })
     await retireMatchingMemoryDrafts(db, {
       workspaceId: request.workspace.id,
       fromScopeId: request.fromScope.id,
