@@ -1,7 +1,6 @@
 import { Surreal } from "surrealdb"
 import type { PromotionRequestDto } from "../dto/promotionRequest.js"
 import { createDerivedFromEdge, fetchPromotionRequest, updatePromotionStatus } from "../repos/promotionRequest.js"
-import { retireMatchingMemoryDrafts } from "../repos/memoryDraft.js"
 import { createMemoryClient } from "./memorySetup.js"
 import { Provenance } from "../utils/provenance.js"
 
@@ -29,12 +28,7 @@ export async function approvePromotionRequest(db: Surreal, requestId: string, re
   if (request.originalDraft) {
     const draftText = request.originalDraft
     await adminMemory.forget(draftText, { purge: true })
-    await retireMatchingMemoryDrafts(db, {
-      workspaceId: request.workspace.id,
-      fromScopeId: request.fromScope.id,
-      rawText: draftText,
-      promotedRequestId: request.id
-    })
+    // TODO: retire matching memoryDraft record in SurrealDB after approval
   }
 
   const updatedRequest = await updatePromotionStatus(db, request.id, "approved", reviewerId)

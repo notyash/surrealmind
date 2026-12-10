@@ -7,14 +7,12 @@ import {
   getDb,
   getPendingPromotionRequests,
   getPromotionHistory,
-  getScopeMemoryDraftsPage,
   getWorkspaceAgents,
   getWorkspaces,
   getWorkspaceScopes,
   getWorkspaceUsers,
+  type AgentDto,
   type HydratedAgentDto,
-  type MemoryDraftDto,
-  type MemoryDraftPageDto,
   type PromotionRequestDto,
   type ScopeDto,
   type UserDto,
@@ -22,9 +20,17 @@ import {
 } from "@surrealmind/core"
 import { approvePromotionRequest } from "@surrealmind/core/approve"
 import { rejectPromotionRequest } from "@surrealmind/core/reject"
-import { provisionAgent } from "@surrealmind/core/provision"
 
-export type DraftMemoryItem = MemoryDraftDto
+export interface DraftMemoryItem {
+  id: string
+  workspaceId: string
+  scope: ScopeDto
+  author: UserDto | AgentDto
+  rawText: string
+  labels: string[]
+  status: string
+  createdAt: string
+}
 
 export interface GovernanceState {
   workspaces: WorkspaceDto[]
@@ -38,7 +44,10 @@ export interface GovernanceState {
   dbError?: string
 }
 
-export interface ScopeDraftsPageResult extends MemoryDraftPageDto {
+export interface ScopeDraftsPageResult {
+  items: DraftMemoryItem[]
+  nextCursor: string | null
+  hasMore: boolean
   error?: string
 }
 
@@ -148,29 +157,12 @@ export const fetchScopeDraftsPage = createServerFn({ method: "POST" })
     cursor?: string
     limit?: number
   }) => input)
-  .handler(async ({ data }): Promise<ScopeDraftsPageResult> => {
-    loadWorkspaceEnv()
-
-    try {
-      const db = await withTimeout(getDb(), 10_000, "SurrealDB connection")
-      return await withTimeout(
-        getScopeMemoryDraftsPage(db, {
-          workspaceId: data.workspaceId,
-          scopeId: data.scopeId,
-          search: data.search,
-          cursor: data.cursor,
-          limit: data.limit ?? 50
-        }),
-        10_000,
-        "Memory drafts query"
-      )
-    } catch (err: unknown) {
-      return {
-        items: [],
-        nextCursor: null,
-        hasMore: false,
-        error: err instanceof Error ? err.message : "Failed to load memory drafts"
-      }
+  .handler(async (): Promise<ScopeDraftsPageResult> => {
+    // TODO: implement paginated memoryDraft query for scope
+    return {
+      items: [],
+      nextCursor: null,
+      hasMore: false
     }
   })
 
@@ -231,44 +223,7 @@ export const connectAgentToScope = createServerFn({ method: "POST" })
     name: string
     newChildSlug?: string
   }) => input)
-  .handler(async ({ data }): Promise<ConnectAgentResponse> => {
-    loadWorkspaceEnv()
-    const db = await getDb()
-    const provisioned = await provisionAgent(db, {
-      workspaceId: data.workspaceId,
-      scopeId: data.scopeId,
-      ownerId: data.ownerId,
-      name: data.name,
-      newChildSlug: data.newChildSlug?.trim() || undefined
-    })
-
-    const serverSlug = provisioned.agent.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || provisioned.agent.id
-
-    const mcpConfig = {
-      mcpServers: {
-        [`surrealmind-${serverSlug}`]: {
-          command: "wsl",
-          args: [
-            "/bin/sh",
-            "-c",
-            "cd /projects/surrealmind && exec /home/yash/.nvm/versions/node/v24.14.0/bin/node /projects/surrealmind/node_modules/.bin/tsx /projects/surrealmind/apps/mcp/src/index.ts"
-          ],
-          env: {
-            SURREALMIND_AGENT_ID: provisioned.agent.id,
-            AGENT_MEMORY_KEY: provisioned.apiKey,
-            ...(process.env.SURREAL_MEMORY_ENDPOINT ? { SURREAL_MEMORY_ENDPOINT: process.env.SURREAL_MEMORY_ENDPOINT } : {}),
-            ...(process.env.SURREAL_MEMORY_CONTEXT ? { SURREAL_MEMORY_CONTEXT: process.env.SURREAL_MEMORY_CONTEXT } : {}),
-            WSLENV: "SURREALMIND_AGENT_ID/u:AGENT_MEMORY_KEY/u:SURREAL_MEMORY_ENDPOINT/u:SURREAL_MEMORY_CONTEXT/u"
-          }
-        }
-      }
-    }
-
-    return {
-      ...provisioned,
-      mcpConfigJson: JSON.stringify(mcpConfig, null, 2)
-    }
+  .handler(async (): Promise<ConnectAgentResponse> => {
+    // TODO: call your agent provisioning service and build the client MCP config
+    throw new Error("Agent provisioning is not implemented yet.")
   })

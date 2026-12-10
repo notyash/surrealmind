@@ -1,6 +1,5 @@
 import { z } from "zod"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
-import { createMemoryDraft } from "@surrealmind/core"
 import type { AgentContext } from "../context.js"
 
 export function formatError(err: unknown, label: string = "Memory"): { isError: true; content: { type: "text"; text: string }[] } {
@@ -29,14 +28,7 @@ export function registerMemoryTools(server: McpServer, ctx: AgentContext): void 
           scopes: ctx.agent.scope.path,
           labels: mergedLabels
         })
-        await createMemoryDraft(ctx.db, {
-          workspaceId: ctx.agent.workspace.id,
-          scopeId: ctx.agent.scope.id,
-          authorId: ctx.agent.id,
-          authorType: "agent",
-          rawText: text,
-          labels: mergedLabels
-        })
+        // TODO: persist memoryDraft record in SurrealDB
 
         return {
           content: [
