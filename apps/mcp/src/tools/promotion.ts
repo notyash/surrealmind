@@ -40,7 +40,7 @@ export function registerPromotionTools(server: McpServer, ctx: AgentContext): vo
   server.registerTool(
     "propose_promotion",
     {
-      description: "Stage a promotion request to move a verified draft into a higher shared scope for human review.",
+      description: "Stage a promotion request to share or move a note, schedule, rule, or draft into a higher shared scope (such as company or a team scope) for human review.",
       inputSchema: {
         toScope: z.string().trim().min(1).describe("Target scope ID from list_scopes (e.g. 'devex')."),
         originalDraft: z.string().trim().min(1).describe("The original draft stored in this agent's private scope."),

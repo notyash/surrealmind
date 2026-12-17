@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./approve": "./src/services/approve.ts",
     "./reject": "./src/services/reject.ts",
-    "./memory": "./src/services/memorySetup.ts"
+    "./memory": "./src/services/memorySetup.ts",
+    "./provision": "./src/services/provisionAgent.ts"
   },
   "dependencies": {
     "@surrealdb/memory": "^1.0.0-alpha.11",

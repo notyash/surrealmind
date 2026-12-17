@@ -1,12 +1,11 @@
 import { Surreal } from "surrealdb"
 import type { PromotionRequestDto } from "../dto/promotionRequest.js"
 import { createDerivedFromEdge, fetchPromotionRequest, updatePromotionStatus } from "../repos/promotionRequest.js"
-import { whoAmI } from "./memorySetup.js"
+import { createMemoryClient } from "./memorySetup.js"
 import { Provenance } from "../utils/provenance.js"
-import { withRetry } from "../utils/retry.js"
 
 export async function approvePromotionRequest(db: Surreal, requestId: string, reviewerId: string): Promise<PromotionRequestDto> {
-  const { memory: adminMemory } = await whoAmI("ADMIN_KEY")
+  const adminMemory = createMemoryClient()
   const request = await fetchPromotionRequest(db, requestId)
   if (!request || request.status !== "pending") throw new Error("This request cannot be promoted.")
 
@@ -21,12 +20,16 @@ export async function approvePromotionRequest(db: Surreal, requestId: string, re
     derivedFromId: request.derivedFromId ?? undefined
   })
 
-  await withRetry(() => adminMemory.remember(request.reviewedFact, {
+  await adminMemory.remember(request.reviewedFact, {
     scopes: request.toScope.path,
     labels
-  }))
+  })
 
-  await withRetry(() => adminMemory.forget(request.originalDraft, { purge: true }))
+  if (request.originalDraft) {
+    const draftText = request.originalDraft
+    await adminMemory.forget(draftText, { purge: true })
+    // TODO: retire matching memoryDraft record in SurrealDB after approval
+  }
 
   const updatedRequest = await updatePromotionStatus(db, request.id, "approved", reviewerId)
   if (!updatedRequest) throw new Error("Failed to update promotion status.")

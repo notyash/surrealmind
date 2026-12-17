@@ -1,0 +1,1 @@
+-- TODO: define memoryDraft table schema, permissions, fields, and indexes

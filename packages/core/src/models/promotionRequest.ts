@@ -10,7 +10,7 @@ export interface PromotionRequestRecord {
   id: RecordId<"promotionRequest">
   fromScope: RecordId<"scope">
   toScope: RecordId<"scope">
-  originalDraft: string
+  originalDraft?: string
   reviewedFact: string
   author: RecordId<"user"> | RecordId<"agent">
   workspace: RecordId<"workspace">

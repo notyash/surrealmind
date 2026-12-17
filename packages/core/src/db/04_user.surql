@@ -10,10 +10,14 @@ DEFINE TABLE OVERWRITE user SCHEMAFULL
         PERMISSIONS
             FOR select, update WHERE id = $auth;
             
-    DEFINE FIELD OVERWRITE passwordHash ON user TYPE string
+    DEFINE FIELD OVERWRITE passwordHash ON user TYPE option<string>
         PERMISSIONS
             FOR select NONE
             FOR update WHERE id = $auth;
+
+    DEFINE FIELD OVERWRITE googleId ON user TYPE option<string>
+        PERMISSIONS
+            FOR select, update WHERE id = $auth;
 
     DEFINE FIELD OVERWRITE avatarUrl ON user TYPE option<string | null>;
     DEFINE FIELD OVERWRITE createdAt ON user TYPE datetime DEFAULT time::now() READONLY;
@@ -21,3 +25,4 @@ DEFINE TABLE OVERWRITE user SCHEMAFULL
 
 DEFINE INDEX OVERWRITE user_email_idx ON user FIELDS email UNIQUE;
 DEFINE INDEX OVERWRITE user_username_idx ON user FIELDS username UNIQUE;
+DEFINE INDEX OVERWRITE user_google_id_idx ON user FIELDS googleId;

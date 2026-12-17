@@ -5,7 +5,7 @@ DEFINE TABLE OVERWRITE promotionRequest SCHEMAFULL
 
     DEFINE FIELD OVERWRITE fromScope ON promotionRequest TYPE record<scope> ASSERT record::exists($value);
     DEFINE FIELD OVERWRITE toScope ON promotionRequest TYPE record<scope> ASSERT record::exists($value);
-    DEFINE FIELD OVERWRITE originalDraft ON promotionRequest TYPE string;
+    DEFINE FIELD OVERWRITE originalDraft ON promotionRequest TYPE option<string>;
     DEFINE FIELD OVERWRITE reviewedFact ON promotionRequest TYPE string;
     DEFINE FIELD OVERWRITE author ON promotionRequest TYPE record<user | agent> ASSERT record::exists($value); 
     DEFINE FIELD OVERWRITE workspace ON promotionRequest TYPE record<workspace> ASSERT record::exists($value);
