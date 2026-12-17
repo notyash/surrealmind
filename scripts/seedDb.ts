@@ -1,5 +1,5 @@
 import { connectAdminDb } from "./migrateDb.js"
-import { whoAmI } from "../packages/core/src/services/memorySetup.js"
+import { createMemoryClient, whoAmI } from "../packages/core/src/services/memorySetup.js"
 
 interface SeedMemoryItem {
   scope: string
@@ -38,6 +38,30 @@ const SEED_MEMORIES: SeedMemoryItem[] = [
     text: "SurrealDB originated from the founders' frustration syncing separate databases such as MySQL, InfluxDB, OrientDB, and DynamoDB on a previous golf-analytics platform.",
     labels: ["org=SurrealDB", "category=origin_story", "status=promoted"]
   },
+  {
+    scope: "company",
+    matchKey: "Project Kestrel",
+    text: "Project Kestrel is SurrealDB's internal Q4 enterprise context-isolation rollout led jointly by the FDE and Engineering teams.",
+    labels: ["org=SurrealDB", "category=internal_project", "status=promoted"]
+  },
+  {
+    scope: "company",
+    matchKey: "weekly deploy freeze",
+    text: "Internal team schedule: Our weekly engineering deploy freeze starts every Thursday at 4 PM London time.",
+    labels: ["org=SurrealDB", "category=internal_policy", "status=promoted"]
+  },
+  {
+    scope: "company",
+    matchKey: "SurrealGuest-5G",
+    text: "SurrealDB London office info: The guest Wi-Fi network is SurrealGuest-5G and team lunch is every Friday at 1 PM.",
+    labels: ["org=SurrealDB", "category=office_info", "status=promoted"]
+  },
+  {
+    scope: "company",
+    matchKey: "30 days",
+    text: "Internal SurrealDB reliability policy: Production customer deployments require weekly SurrealKV snapshot backups retained for 30 days.",
+    labels: ["org=SurrealDB", "category=internal_policy", "status=promoted"]
+  },
 
   // Engineering + Drew (Database Engineer)
   {
@@ -56,6 +80,12 @@ const SEED_MEMORIES: SeedMemoryItem[] = [
     scope: "company/engineering/drew",
     matchKey: "enjoys playing CS:GO",
     text: "Drew enjoys playing CS:GO and Valorant outside of debugging SurrealKV storage benchmarks.",
+    labels: ["tier=scratch", "owner=drew", "category=personal"]
+  },
+  {
+    scope: "company/engineering/drew",
+    matchKey: "Keychron Q11",
+    text: "Drew's personal desk setup uses a split Keychron Q11 keyboard and he prefers oat flat whites during morning standup.",
     labels: ["tier=scratch", "owner=drew", "category=personal"]
   },
   {
@@ -102,7 +132,9 @@ const SEED_MEMORIES: SeedMemoryItem[] = [
 
 async function seed(): Promise<void> {
   const db = await connectAdminDb()
-  const { memory: adminMemory } = await whoAmI("ADMIN_KEY")
+  const adminMemory = createMemoryClient()
+  const me = await whoAmI(adminMemory)
+  console.log(`Principal: ${me.displayName} | Role: ADMIN_KEY connected!`)
 
   console.log("\n1. Ensuring Agent Memory scopes...")
   const existingScopes = (await adminMemory.scopes.listAll()).map((s) => s.path.replace(/\/+$/, ""))
@@ -307,6 +339,7 @@ async function seed(): Promise<void> {
   console.log("  ✓ Seeded workspace, users (Tobie, Drew, Chiru, Yash), scopes, agents, queue, and audit log.")
 
   console.log("\n3. Seeding Agent Memory facts across company, engineering, drew, devex, chiru, fde, and yash...")
+  await adminMemory.forget("Dry-run", { purge: true }).catch(() => {})
   const [existingAttrs, existingRels] = await Promise.all([
     adminMemory.facts.allAttributes({ limit: 300 }),
     adminMemory.facts.allRelations({ limit: 300 })
