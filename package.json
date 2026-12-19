@@ -12,7 +12,7 @@
     "test:promotion": "tsx tests/testPromotionFlow.ts",
     "db:migrate": "tsx scripts/migrateDb.ts",
     "db:reset": "tsx scripts/resetDb.ts",
-    "db:seed": "tsx scripts/seedDb.ts"
+    "db:seed": "tsx scripts/seedCaFirm.ts"
   },
   "dependencies": {
     "@surrealdb/memory": "^1.0.0-alpha.11",
