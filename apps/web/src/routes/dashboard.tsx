@@ -36,12 +36,10 @@ import { AppSelect } from "~/components/AppSelect"
 import {
   connectAgentToScope,
   fetchGovernanceState,
-  fetchScopeDraftsPage,
   promotePendingRequest,
   rejectPendingRequest,
   submitManualPromotionRequest,
   type ConnectAgentResponse,
-  type DraftMemoryItem,
   type GovernanceState
 } from "~/server/dashboard"
 
@@ -206,54 +204,22 @@ function DashboardPage() {
     [state.scopes, draftsScopePath]
   )
 
-  // Paginated Recency Query on SurrealDB memoryDraft table (50/page + Next Page)
   const draftsQuery = useInfiniteQuery({
     queryKey: ["drafts", state.activeWorkspaceId, activeDraftScope?.id ?? "", committedDraftSearch],
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => {
-      if (!activeDraftScope) throw new Error("Scope not found.")
-      return fetchScopeDraftsPage({
-        data: {
-          workspaceId: state.activeWorkspaceId,
-          scopeId: activeDraftScope.id,
-          search: committedDraftSearch || undefined,
-          cursor: pageParam,
-          limit: 50
-        }
-      })
-    },
+    queryFn: async () => ({
+      items: [] as { id: string; rawText: string; labels: string[]; author: { kind: "user" | "agent"; id: string }; createdAt: string }[],
+      nextCursor: null as string | null,
+      hasMore: false,
+      error: undefined as string | undefined
+    }),
     getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.nextCursor ?? undefined : undefined),
-    enabled: Boolean(state.activeWorkspaceId) && Boolean(activeDraftScope?.id) && activeTab === "drafts",
-    staleTime: 5_000,
-    refetchInterval: activeTab === "drafts" ? 5_000 : false,
-    refetchIntervalInBackground: false
+    enabled: Boolean(state.activeWorkspaceId) && Boolean(activeDraftScope?.id) && activeTab === "drafts"
   })
-
-  // Background prefetch per-scope drafts (~22ms each in SurrealDB) so switching scopes is instant
-  React.useEffect(() => {
-    if (!state.activeWorkspaceId || state.scopes.length === 0 || committedDraftSearch) return
-    for (const scope of state.scopes) {
-      void queryClient.prefetchInfiniteQuery({
-        queryKey: ["drafts", state.activeWorkspaceId, scope.id, ""],
-        initialPageParam: undefined as string | undefined,
-        queryFn: ({ pageParam }) =>
-          fetchScopeDraftsPage({
-            data: {
-              workspaceId: state.activeWorkspaceId,
-              scopeId: scope.id,
-              cursor: pageParam,
-              limit: 50
-            }
-          }),
-        getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.nextCursor ?? undefined : undefined),
-        staleTime: 5_000
-      })
-    }
-  }, [state.activeWorkspaceId, state.scopes, committedDraftSearch, queryClient])
 
   const promoteMutation = useMutation({
     mutationFn: (req: PromotionRequestDto) =>
-      promotePendingRequest({ data: { requestId: req.id, reviewerId: "yash" } }),
+      promotePendingRequest({ data: { requestId: req.id, reviewerId: "pritam_mahure" } }),
     onMutate: (req) => {
       setPromotingId(req.id)
     },
@@ -356,7 +322,7 @@ function DashboardPage() {
     setActiveTab("drafts")
   }
 
-  function openManualPromotionModal(draft?: DraftMemoryItem, scopePath?: string): void {
+  function openManualPromotionModal(draft?: { rawText: string }, scopePath?: string): void {
     const sourceScope = state.scopes.find((s) => s.path === (scopePath ?? draftsScopePath)) ?? state.scopes[0]
     const fromId = sourceScope?.id ?? ""
     setPromoFromScopeId(fromId)

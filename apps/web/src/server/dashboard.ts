@@ -21,17 +21,6 @@ import {
 import { approvePromotionRequest } from "@surrealmind/core/approve"
 import { rejectPromotionRequest } from "@surrealmind/core/reject"
 
-export interface DraftMemoryItem {
-  id: string
-  workspaceId: string
-  scope: ScopeDto
-  author: UserDto | AgentDto
-  rawText: string
-  labels: string[]
-  status: string
-  createdAt: string
-}
-
 export interface GovernanceState {
   workspaces: WorkspaceDto[]
   activeWorkspaceId: string
@@ -42,13 +31,6 @@ export interface GovernanceState {
   history: PromotionRequestDto[]
   syncedAt: string
   dbError?: string
-}
-
-export interface ScopeDraftsPageResult {
-  items: DraftMemoryItem[]
-  nextCursor: string | null
-  hasMore: boolean
-  error?: string
 }
 
 export interface ManualPromotionResponse {
@@ -105,7 +87,7 @@ export const fetchGovernanceState = createServerFn({ method: "POST" })
     try {
       const db = await withTimeout(getDb(), 10_000, "SurrealDB connection")
       const workspaces = await getWorkspaces(db)
-      const fallbackWs = workspaces.find((w) => w.id === "surrealdb")?.id ?? workspaces[0]?.id ?? "surrealdb"
+      const fallbackWs = workspaces.find((w) => w.id === "pma")?.id ?? workspaces[0]?.id ?? "pma"
       const activeWorkspaceId = data.workspaceId && workspaces.some((w) => w.id === data.workspaceId)
         ? data.workspaceId
         : fallbackWs
@@ -137,7 +119,7 @@ export const fetchGovernanceState = createServerFn({ method: "POST" })
       const dbError = err instanceof Error ? err.message : "Failed to load governance state"
       return {
         workspaces: [],
-        activeWorkspaceId: data.workspaceId ?? "surrealdb",
+        activeWorkspaceId: data.workspaceId ?? "pma",
         scopes: [],
         agents: [],
         users: [],
@@ -146,23 +128,6 @@ export const fetchGovernanceState = createServerFn({ method: "POST" })
         syncedAt: new Date().toISOString(),
         dbError
       }
-    }
-  })
-
-export const fetchScopeDraftsPage = createServerFn({ method: "POST" })
-  .validator((input: {
-    workspaceId: string
-    scopeId: string
-    search?: string
-    cursor?: string
-    limit?: number
-  }) => input)
-  .handler(async (): Promise<ScopeDraftsPageResult> => {
-    // TODO: implement paginated memoryDraft query for scope
-    return {
-      items: [],
-      nextCursor: null,
-      hasMore: false
     }
   })
 
@@ -179,7 +144,7 @@ export const submitManualPromotionRequest = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<ManualPromotionResponse> => {
     loadWorkspaceEnv()
     const db = await getDb()
-    const actorId = data.reviewerId?.trim() || "yash"
+    const actorId = data.reviewerId?.trim() || "pritam_mahure"
 
     const { promotionRequest } = await createPromotionRequest(db, {
       workspaceId: data.workspaceId,
@@ -204,7 +169,7 @@ export const promotePendingRequest = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<PromotionRequestDto> => {
     loadWorkspaceEnv()
     const db = await getDb()
-    return approvePromotionRequest(db, data.requestId, data.reviewerId?.trim() || "yash")
+    return approvePromotionRequest(db, data.requestId, data.reviewerId?.trim() || "pritam_mahure")
   })
 
 export const rejectPendingRequest = createServerFn({ method: "POST" })
@@ -212,7 +177,7 @@ export const rejectPendingRequest = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<PromotionRequestDto> => {
     loadWorkspaceEnv()
     const db = await getDb()
-    return rejectPromotionRequest(db, data.requestId, data.reviewerId?.trim() || "yash", data.reason?.trim() || undefined)
+    return rejectPromotionRequest(db, data.requestId, data.reviewerId?.trim() || "pritam_mahure", data.reason?.trim() || undefined)
   })
 
 export const connectAgentToScope = createServerFn({ method: "POST" })

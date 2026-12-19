@@ -7,7 +7,6 @@ import type { UserRecord } from "../models/user.js"
 
 export const T = {
   promotionRequest: new Table<"promotionRequest", PromotionRequestRecord>("promotionRequest"),
-  // TODO: register memoryDraft table
   scope: new Table<"scope", ScopeRecord>("scope"),
   agent: new Table<"agent", AgentRecord>("agent"),
   workspace: new Table<"workspace", WorkspaceRecord>("workspace"),

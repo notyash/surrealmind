@@ -28,7 +28,6 @@ export function registerMemoryTools(server: McpServer, ctx: AgentContext): void 
           scopes: ctx.agent.scope.path,
           labels: mergedLabels
         })
-        // TODO: persist memoryDraft record in SurrealDB
 
         return {
           content: [

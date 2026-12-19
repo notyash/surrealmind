@@ -28,7 +28,6 @@ export async function approvePromotionRequest(db: Surreal, requestId: string, re
   if (request.originalDraft) {
     const draftText = request.originalDraft
     await adminMemory.forget(draftText, { purge: true })
-    // TODO: retire matching memoryDraft record in SurrealDB after approval
   }
 
   const updatedRequest = await updatePromotionStatus(db, request.id, "approved", reviewerId)
