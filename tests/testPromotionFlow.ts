@@ -1,6 +1,6 @@
 import { Surreal, RecordId } from "surrealdb"
 import { getDb, closeDb } from "../packages/core/src/utils/surrealdb.js"
-import { whoAmI } from "../packages/core/src/services/memorySetup.js"
+import { createMemoryClient, whoAmI } from "../packages/core/src/services/memorySetup.js"
 import { createPromotionRequest, getPendingPromotionRequests } from "../packages/core/src/repos/promotionRequest.js"
 import { approvePromotionRequest } from "../packages/core/src/services/approve.js"
 import { rejectPromotionRequest } from "../packages/core/src/services/reject.js"
@@ -12,7 +12,8 @@ export default async function runPromotionFlowTest(): Promise<void> {
   console.log("==================================================\n")
 
   const db: Surreal = await getDb()
-  const { memory: adminMemory } = await whoAmI("ADMIN_KEY")
+  const adminMemory = createMemoryClient()
+  await whoAmI(adminMemory)
 
   console.log("Step 1: Ensuring Hierarchical Memory Scopes Exist...")
   const testScopes = [
@@ -23,7 +24,7 @@ export default async function runPromotionFlowTest(): Promise<void> {
     "company/fde/yash"
   ]
 
-  const existingScopes = (await adminMemory.scopes.listAll()).map(s => s.path.replace(/\/+$/, ""))
+  const existingScopes = (await adminMemory.scopes.listAll()).map((s: { path: string }) => s.path.replace(/\/+$/, ""))
 
   for (const path of testScopes) {
     if (!existingScopes.includes(path)) {
@@ -185,7 +186,7 @@ export default async function runPromotionFlowTest(): Promise<void> {
     lens: "company/devex",
     k: 3
   })
-  const factFoundInDevex = searchResult.hits.some(h => h.text.includes("Bearer token"))
+  const factFoundInDevex = searchResult.hits.some((h: { text: string }) => h.text.includes("Bearer token"))
   if (!factFoundInDevex) {
     throw new Error("Promoted fact was not found in target scope 'company/devex'.")
   }
@@ -195,7 +196,7 @@ export default async function runPromotionFlowTest(): Promise<void> {
     lens: "company/fde/yash",
     k: 5
   })
-  const draftRemains = draftCheck.hits.some(h => h.id.startsWith("memory_chunk:") && h.text.includes("session cookies"))
+  const draftRemains = draftCheck.hits.some((h: { id: string; text: string }) => h.id.startsWith("memory_chunk:") && h.text.includes("session cookies"))
   if (draftRemains) {
     throw new Error("Draft chunk still exists in private scope 'company/fde/yash' after approval.")
   }
